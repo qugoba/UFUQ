@@ -42,7 +42,8 @@ Starting with `yt-dlp 2025.11.12`, YouTube extraction requires an external JavaS
 
 **Resolved (verified 2026-11-27 against the library source):** `youtubedl-android 0.18.1` ships QuickJS as `libqjs.so` in `nativeLibraryDir`, and `YoutubeDL.executeImpl` automatically adds `--js-runtimes quickjs:<nativeLibraryDir>/libqjs.so` to **every** request (`getInfo` and `execute`). No extra wiring is needed; do not add a second `--js-runtimes` option. Deno is **not** bundled.
 - The yt-dlp 2025.11.12 file inside the 0.18.1 AAR contains the `yt_dlp_ejs` solver scripts (checked in the AAR), so no `--remote-components` option is needed. yt-dlp's official zipimport builds bundle them too; confirm after an `updateYoutubeDL` in Phase 1.
-- **Speed:** yt-dlp warns that QuickJS builds older than `2025-04-26` can take *minutes* per challenge. The bundled arm64 build reports exactly `2025-04-26`, so it has those optimizations. Real device speed is still unmeasured: Phase 1 must log the runtime (`yt-dlp -v`) and time a YouTube extraction. If it is slow, passing another `quickjs:<path>` does **not** work: yt-dlp keeps one path per runtime name and the library appends its own `--js-runtimes` last, so the library's path wins. Options to evaluate then: override `libqjs.so` with a newer build at packaging time, or bundle a higher-priority runtime (`deno`/`node`).
+- **Speed:** yt-dlp warns that QuickJS builds older than `2025-04-26` can take *minutes* per challenge. The bundled arm64 build reports exactly `2025-04-26`, so it has those optimizations. Real phone speed is still unmeasured; only an x86_64 emulator has been tested.
+- **Phase 1 result (Android 15 x86_64 emulator, 2026-11-30):** after `updateYoutubeDL` to yt-dlp 2026.11.23 (`yt_dlp_ejs` 0.8.0), QuickJS solved YouTube's challenge, and samples of 1080p video and audio downloaded. The bundled 2025.11.12 also downloaded them, but **without** solving a challenge: yt-dlp skipped some `web` formats because YouTube forces SABR there, so the streams must have come from another client (probably `android_sdkless`). That may stop working at any time, so don't rely on the bundled version for YouTube. How the app gets a current yt-dlp before the first download is an **open decision**. If it is slow, passing another `quickjs:<path>` does **not** work: yt-dlp keeps one path per runtime name and the library appends its own `--js-runtimes` last, so the library's path wins. Options to evaluate then: override `libqjs.so` with a newer build at packaging time, or bundle a higher-priority runtime (`deno`/`node`).
 - `JsRuntimeConfig` (§4) therefore only verifies and logs the runtime; it does not configure it.
 
 ---
@@ -58,6 +59,7 @@ io.github.Anas.ufuq/
 │   ├── cookies/        # CookieStore, NetscapeCookieWriter/Parser, CookieProfileRepository
 │   ├── vault/          # VaultKeyManager, VaultCrypto (Tink StreamingAead), VaultIndex, VaultRepository, EncryptedDataSource
 │   └── repository/     # DownloadRepositoryImpl, InMemoryProgressStore, ConcurrencyController
+├── di/                 # Hilt modules
 ├── domain/
 │   ├── model/          # MediaInfo, FormatItem, DownloadTask, DownloadStatus, DownloadProgress
 │   ├── repository/     # Repository interfaces
@@ -119,6 +121,7 @@ io.github.Anas.ufuq/
    - Execute `YoutubeDL.getInstance().getInfo(request)` on `Dispatchers.IO`.
    - Parse title, uploader, thumbnail URL, duration, and available streams (combined, video-only, audio-only with codec, bitrate, and estimated size).
    - `getInfo()` returns only a parsed `VideoInfo` (no raw JSON) and runs without a process ID, so it can't be cancelled with `destroyProcessById`. Because §6I.2 needs the raw JSON, call `execute(request, processId)` with `--dump-json` instead, save `response.out`, and parse that.
+   - **URLs are untrusted input** (share intent, clipboard): the library appends them to the yt-dlp command line, so text starting with `-` could be parsed as an option (e.g. `--exec`). Accept only `http(s)` URLs and add `--` right before the URL (`addCommands(listOf("--"))`).
 2. **Download Execution (`execute`):**
    - Build `YoutubeDLRequest(url)` with the selected format selector (e.g., `-f bestvideo[height<=1080]+bestaudio/best`).
    - **Acceleration:** Follow the Speed Engine rules in §6I (automatic downloader choice per format: `-N 8` for fragmented formats, `--http-chunk-size 10M` for YouTube, aria2c only for direct non-YouTube files).
@@ -131,6 +134,7 @@ io.github.Anas.ufuq/
 ### C. Pause, Resume & Cancel Semantics
 `yt-dlp` does not support native process suspension. Implement explicit lifecycle controls:
 - **Process ID:** Always start downloads with `YoutubeDL.getInstance().execute(request, processId = taskId, callback)` so the process can be targeted later.
+- **Library bug to handle in Phase 2:** `destroyProcessById(id)` passes our process ID string to `pstree` as if it were an OS PID, so it does not reliably find child processes (FFmpeg, aria2c, QuickJS). They may keep running after pause/cancel. Test this, and stop any leftover children before resuming or deleting files.
 - **Pause:** Terminate the running subprocess via `YoutubeDL.getInstance().destroyProcessById(taskId)`, preserve `.part` files in the task's temp directory, and set Room status to `PAUSED`.
 - **Resume:** Re-enqueue the task with `--continue` targeting the same per-task temp directory so `yt-dlp` resumes from existing `.part` files.
 - **Cancel:** Call `destroyProcessById(taskId)`, delete the task's temp directory and all `.part` files, and update Room status to `CANCELED` (or delete the record).
@@ -231,7 +235,7 @@ Goal: minimum time from link to file, and maximum throughput the connection allo
 2. **Zero-wait extraction:**
    - Start `getInfo` the moment a URL arrives (share intent, paste, or clipboard detection), before the user taps anything; cache the result per URL in memory.
    - Save the extracted info JSON to the task's work dir and start the download with `--load-info-json <file>` so `execute` does **not** extract again (saves one full extraction per download). yt-dlp already falls back by itself: if the download from the info file fails with a `DownloadError`, it retries from the JSON's `webpage_url` (but see the retry warning in item 8).
-   - Keep yt-dlp's cache enabled with a persistent `--cache-dir <filesDir>/ytdlp-cache` so solved player JS / signatures are reused between downloads. This option is **mandatory** on every request: `youtubedl-android` adds `--no-cache-dir` itself whenever `--cache-dir` is missing.
+   - Keep yt-dlp's cache enabled with a persistent `--cache-dir <filesDir>/ytdlp-cache`. It stores some player data, but yt-dlp 2025.11.12 turns off its preprocessed-player cache (`_ENABLE_PREPROCESSED_PLAYER_CACHE = False`), and repeating an extraction on the emulator gave no consistent speedup. The real saving comes from `--load-info-json` above. This option is **mandatory** on every request: `youtubedl-android` adds `--no-cache-dir` itself whenever `--cache-dir` is missing.
    - Use `--no-playlist` unless the user explicitly picks a playlist.
 3. **Smart downloader per format** (chosen automatically, user can override in Settings → Advanced):
    - Fragmented HLS/DASH formats: native downloader with `-N 8` (concurrent fragments).
@@ -244,11 +248,11 @@ Goal: minimum time from link to file, and maximum throughput the connection allo
    - Never re-encode video. Pick compatible pairs so muxing is a stream copy: H.264 + AAC/M4A → MP4, VP9/AV1 + Opus → MKV/WebM.
    - Default audio download = original stream (M4A/Opus), no conversion. MP3 conversion is optional because it re-encodes and is slow on phones.
 6. **Fast finish:** On API 30+ try an instant move (`File.renameTo`) from the work dir into `Download/Ufuq` (same storage volume), then `MediaScannerConnection.scanFile`; only fall back to a full `MediaStore` copy if the move fails. **Not verified on a device; may fail:** AOSP documents that `Android/data` bypasses FUSE while `Download/` goes through it. Our inference (not documented) is that the rename can therefore fail as a cross-mount move (`EXDEV`) even on the same volume. Test on Android 11–15; the `MediaStore` copy is the guaranteed path. Note `File.renameTo` returns `false`, it doesn't throw.
-7. **Keep the radio awake:** while any download runs, hold a `WifiManager.WifiLock` (`WIFI_MODE_FULL_LOW_LATENCY` on API 29+, `WIFI_MODE_FULL_HIGH_PERF` below) so Wi-Fi power-saving doesn't slow transfers when the screen is off; release it as soon as the queue is idle. Needs the `WAKE_LOCK` permission.
+7. **Wi-Fi lock (developer decision, 2026-11-30):** on API 29–33 only, hold a `WifiManager.WifiLock` with `WIFI_MODE_FULL_HIGH_PERF` while any download runs, and release it as soon as the queue is idle. Needs the `WAKE_LOCK` permission. Use no Wi-Fi lock on API 34+ unless a device test shows it helps; below API 29, decide after testing.
    - **Platform limit:** `WIFI_MODE_FULL_LOW_LATENCY` works only while the screen is on **and** the app is in the foreground, so it does not help with the screen off. `WIFI_MODE_FULL_HIGH_PERF` covers that case on API 29–33, but from API 34 the system replaces it with low-latency mode. So on Android 14+ expect no screen-off benefit from a Wi-Fi lock. Part of the Android docs still contradicts this, so test it on a device.
 8. **Resilience = speed on unstable connections:**
-   - Always pass `--retries infinite --fragment-retries infinite --retry-sleep linear=1::2 --continue`.
-   - **Warning (open decision):** yt-dlp retries a fragment on every `HTTPError`, including 403. With `--fragment-retries infinite`, an expired URL is retried forever, the download never fails, and the fallback in item 2 never starts. Use a finite count (e.g. `10`) unless the developer decides otherwise.
+   - Always pass `--retries infinite --fragment-retries 10 --retry-sleep linear=1::2 --continue`.
+   - **Why fragment retries are finite (developer decision, 2026-11-30):** yt-dlp retries a fragment on every `HTTPError`, including 403. With `infinite`, an expired URL would be retried forever, the download would never fail, and the fallback in item 2 would never start.
    - Give the worker a `NetworkType.CONNECTED` constraint and auto-resume paused-by-network tasks when connectivity returns, without user action.
    - Settings → Advanced: "Force IPv4" (`--force-ipv4`), because some networks have slow or broken IPv6 routes.
 9. **Pipeline the queue:** while one task is downloading, run extraction for the next queued task so it starts instantly when a slot frees up.
