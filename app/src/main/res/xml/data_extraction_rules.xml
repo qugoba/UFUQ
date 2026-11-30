@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 31+. Cookies (§6F) and the vault (§6H) must never leave the device. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="cookies/" />
+        <exclude domain="file" path="vault/" />
+        <exclude domain="file" path="vault-tmp/" />
+        <exclude domain="file" path="ytdlp-cache/" />
+        <exclude domain="file" path="tasks/" />
+        <exclude domain="external" path="tasks/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="cookies/" />
+        <exclude domain="file" path="vault/" />
+        <exclude domain="file" path="vault-tmp/" />
+        <exclude domain="file" path="ytdlp-cache/" />
+        <exclude domain="file" path="tasks/" />
+        <exclude domain="external" path="tasks/" />
+    </device-transfer>
+</data-extraction-rules>

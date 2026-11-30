@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification small icon: bird + horizon only, white on transparent.
+     Viewport crops the 512 logo canvas to the bird/horizon area (centre 256,240). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="360"
+    android:viewportHeight="360"
+    android:tint="#FFFFFF">
+    <group
+        android:translateX="-76"
+        android:translateY="-60">
+        <path
+            android:pathData="M96,336 H416"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="26"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M140,150 Q200,180 256,246 Q312,180 372,150"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="36"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

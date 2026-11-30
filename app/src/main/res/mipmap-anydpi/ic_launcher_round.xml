@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Legacy round icon for API 24–25. Content scaled 0.78 so it fits inside the circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#E8743B"
+        android:pathData="M256,0 A256,256 0 1,1 256,512 A256,256 0 1,1 256,0 Z" />
+    <group
+        android:pivotX="256"
+        android:pivotY="290"
+        android:scaleX="0.78"
+        android:scaleY="0.78"
+        android:translateY="-34">
+        <path
+            android:fillColor="#FFD08A"
+            android:pathData="M146,336 A110,110 0 0,1 366,336 Z" />
+        <path
+            android:pathData="M96,336 H416"
+            android:strokeColor="#3A1F12"
+            android:strokeWidth="20"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M140,150 Q200,180 256,246 Q312,180 372,150"
+            android:strokeColor="#3A1F12"
+            android:strokeWidth="32"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M176,400 H336 M216,442 H296"
+            android:strokeColor="#FFD08A"
+            android:strokeWidth="16"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

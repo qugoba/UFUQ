@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window-level theme only; the Compose Material 3 theme is built from design/DESIGN.md in Phase 3. -->
+    <style name="Theme.Ufuq" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ufuq_surface</item>
+    </style>
+
+    <color name="ufuq_brand">#E8743B</color>
+    <color name="ufuq_surface">#FFF8F5</color>
+</resources>
