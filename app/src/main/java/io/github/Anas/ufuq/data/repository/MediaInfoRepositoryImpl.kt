@@ -3,6 +3,7 @@ package io.github.Anas.ufuq.data.repository
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDLException
 import io.github.Anas.ufuq.BuildConfig
+import io.github.Anas.ufuq.data.engine.EngineUpdateScheduler
 import io.github.Anas.ufuq.data.engine.YoutubeDLWrapper
 import io.github.Anas.ufuq.data.engine.YtDlpInfoParser
 import io.github.Anas.ufuq.domain.model.ExtractedMedia
@@ -15,9 +16,12 @@ import kotlinx.coroutines.withContext
 
 class MediaInfoRepositoryImpl @Inject constructor(
     private val engine: YoutubeDLWrapper,
+    private val engineUpdates: EngineUpdateScheduler,
 ) : MediaInfoRepository {
 
     override suspend fun fetch(url: MediaUrl): ExtractedMedia {
+        engineUpdates.awaitFirstUpdate()
+
         // getInfo() hides the raw JSON that --load-info-json needs, so run --dump-json ourselves (§6A).
         val request = engine.newRequest(url)
             .addOption("--dump-json")

@@ -17,7 +17,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,11 +35,20 @@ import org.junit.runners.MethodSorters
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class EngineInstrumentedTest {
 
+    private val app: UfuqApplication
+        get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as UfuqApplication
+
     private val engine: YoutubeDLWrapper
-        get() = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as UfuqApplication).engine
+        get() = app.engine
 
     private val fetchMediaInfo
-        get() = FetchMediaInfoUseCase(MediaInfoRepositoryImpl(engine))
+        get() = FetchMediaInfoUseCase(MediaInfoRepositoryImpl(engine, app.engineUpdates))
+
+    /** Keeps the bundled yt-dlp until [t6_updatesBeforeFirstFetchAndSolvesChallenge] turns updates on. */
+    @Before
+    fun turnOffAutomaticUpdates() = runBlocking {
+        app.settings.setAutoUpdateEngine(false)
+    }
 
     @Test
     fun t1_findsQuickJsAndChallengeSolver() = runBlocking {
@@ -67,7 +78,8 @@ class EngineInstrumentedTest {
 
     /**
      * Listing formats doesn't prove their URLs work. No solver check here: yt-dlp 2025.11.12 can get
-     * YouTube streams from clients that need no challenge. [t6_solvesChallengeAfterUpdate] checks it.
+     * YouTube streams from clients that need no challenge.
+     * [t6_updatesBeforeFirstFetchAndSolvesChallenge] checks the solver.
      */
     @Test
     fun t4_downloadsSampleWithBundledYtDlp() = runBlocking {
@@ -87,15 +99,29 @@ class EngineInstrumentedTest {
     }
 
     @Test
-    fun t6_solvesChallengeAfterUpdate() = runBlocking {
-        Log.i(TAG, "update=${engine.update()}")
+    fun t6_updatesBeforeFirstFetchAndSolvesChallenge() = runBlocking {
+        val bundledVersion = JsRuntimeConfig(engine).inspect().ytDlpVersion
+        app.settings.setAutoUpdateEngine(true)
+
+        // Nothing here asks for an update: the first fetch must do it by itself.
+        assertYouTubeFormats(fetchTimed("YouTube, with automatic update", YOUTUBE_URL))
+        app.engineUpdates.startIfDue().join() // Finishes an update slower than the fetch was willing to wait.
+
         val report = JsRuntimeConfig(engine).inspect()
-        Log.i(TAG, "after update: $report")
+        Log.i(TAG, "updated from $bundledVersion: $report")
+        assertNotEquals("yt-dlp was not updated", bundledVersion, report.ytDlpVersion)
         assertTrue("Updated yt-dlp can't solve challenges: $report", report.canSolveYouTubeChallenges)
+        assertEquals("A second check should find nothing new", EngineUpdateResult.UP_TO_DATE, engine.update())
 
         assertYouTubeFormats(fetchTimed("YouTube, updated yt-dlp", YOUTUBE_URL))
-        val solver = downloadYouTubeSample()
-        assertTrue("QuickJS did not solve a challenge: $solver", solver.orEmpty().contains("quickjs"))
+        // If the connection drops while yt-dlp downloads YouTube's player code, it skips solving and
+        // continues with fewer formats. So a missing solve alone doesn't mean QuickJS is broken, but
+        // three in a row fail the test. Every attempt must still download its samples.
+        val solvers = mutableListOf<String?>()
+        while (solvers.size < 3 && solvers.none { it.orEmpty().contains("quickjs") }) {
+            solvers += downloadYouTubeSample()
+        }
+        assertTrue("QuickJS did not solve a challenge: $solvers", solvers.any { it.orEmpty().contains("quickjs") })
     }
 
     /**
@@ -121,6 +147,10 @@ class EngineInstrumentedTest {
             val solver = output.lineSequence().firstOrNull { "Solving JS challenges using" in it }
             val files = mediaDir.listFiles().orEmpty().associate { it.name to it.length() }
             Log.i(TAG, "sample: ${response.elapsedTime}ms, solver=$solver, files=$files")
+            // Shows which YouTube clients were used and any solver problems: `adb logcat -s UfuqEngineTest:D`.
+            output.lineSequence()
+                .filter { it.startsWith("[youtube]") || "[jsc" in it || it.startsWith("WARNING") }
+                .forEach { Log.d(TAG, it) }
 
             assertEquals("Expected one video and one audio sample: $files", 2, files.size)
             assertTrue("Empty sample: $files", files.values.all { it > 0 })

@@ -16,17 +16,33 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** [UPDATED] means a new yt-dlp was downloaded. It is installed once no yt-dlp process is running. */
+enum class EngineUpdateResult { UPDATED, UP_TO_DATE }
+
 /** Coroutine-friendly access to youtubedl-android. Every call initializes the engine if needed. */
 @Singleton
 class YoutubeDLWrapper @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) {
     private val initMutex = Mutex()
+    private val updateMutex = Mutex()
+    private val downloader = YtDlpDownloader()
 
     @Volatile
     private var initialized = false
 
     private val cacheDir = File(context.filesDir, "ytdlp-cache")
+
+    // The library runs yt-dlp from this path.
+    private val engineDir = File(context.noBackupFilesDir, YoutubeDL.baseName)
+    private val ytDlpFile = File(File(engineDir, YoutubeDL.ytdlpDirName), YoutubeDL.ytdlpBin)
+
+    // A verified update waiting to be installed. Renaming it over the old file is atomic on Android,
+    // so there is always a complete yt-dlp. If renaming fails, the next idle moment tries again.
+    private val pendingYtDlpFile = File(engineDir, "yt-dlp.pending")
+    private val gate = IdleGate {
+        if (pendingYtDlpFile.exists()) pendingYtDlpFile.renameTo(ytDlpFile)
+    }
 
     /** Unpacks Python and FFmpeg on first run. Safe to call again, including after a failure. */
     suspend fun initialize() {
@@ -55,15 +71,25 @@ class YoutubeDLWrapper @Inject constructor(
     suspend fun execute(request: YoutubeDLRequest): YoutubeDLResponse {
         initialize()
         return runInterruptible(Dispatchers.IO) {
-            YoutubeDL.getInstance().execute(request, null, null)
+            gate.run { YoutubeDL.getInstance().execute(request, null, null) }
         }
     }
 
-    /** Downloads the latest stable yt-dlp. Python, FFmpeg and QuickJS only change with an app update. */
-    suspend fun update(): YoutubeDL.UpdateStatus? {
+    /**
+     * Downloads the latest stable yt-dlp if it changed. Python, FFmpeg and QuickJS only change with
+     * an app update.
+     *
+     * @throws java.io.IOException if the download or its checksum fails.
+     */
+    suspend fun update(): EngineUpdateResult {
         initialize()
-        return withContext(Dispatchers.IO) {
-            YoutubeDL.getInstance().updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
+        return updateMutex.withLock {
+            withContext(Dispatchers.IO) {
+                val newest = if (pendingYtDlpFile.exists()) pendingYtDlpFile else ytDlpFile
+                val downloaded = downloader.downloadIfChanged(installed = newest, destination = pendingYtDlpFile)
+                gate.runOnIdleIfPossible()
+                if (downloaded) EngineUpdateResult.UPDATED else EngineUpdateResult.UP_TO_DATE
+            }
         }
     }
 
