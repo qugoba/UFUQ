@@ -39,7 +39,7 @@ Since `yt-dlp 2025.11.12`, YouTube extraction needs an external JavaScript runti
 
 ## 4. Package Structure
 ```text
-io.github.anas.ufuq/
+io.github.nawat_org.ufuq/
 ├── data/
 │   ├── local/
 │   │   ├── db/         # Room database, DAO, DownloadTaskEntity

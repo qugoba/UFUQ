@@ -3,6 +3,15 @@
 Dated test results and decisions, newest first. Rules derived from them live in
 [SPEC.md](SPEC.md); this file keeps the evidence.
 
+## Known upstream 16 KB exceptions
+`scripts/check_16kb_alignment.py` reports these as "known upstream issue" instead of failing
+(`KNOWN_UPSTREAM`). Any other unaligned 64-bit library fails the check. Fix target: Phase 5, before
+release; not to be fixed in other sessions.
+
+| Library (inside `libffmpeg.zip.so`, arm64-v8a and x86_64) | Align | Source |
+|---|---|---|
+| `usr/lib/libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` | 0x1000 | youtubedl-android 0.18.1 (`ffmpeg` module) |
+
 ## Open risks
 - **16 KB page size:** five libwebp libraries inside `libffmpeg.zip.so` are 4 KB aligned, and FFmpeg's `libavcodec` depends on them (see 2026-12 below).
 - **yt-dlp auto-update:** a future yt-dlp may drop support for the bundled Python 3.12 or QuickJS. There is no health check or rollback after an update.
@@ -19,7 +28,8 @@ Dated test results and decisions, newest first. Rules derived from them live in
 ## Decisions
 | Date | Decision |
 |---|---|
-| 2026-12 | Package `io.github.anas.ufuq` (lowercase; was `io.github.Anas.ufuq`). |
+| 2026-12 | Package `io.github.nawat_org.ufuq`: the app lives under the GitHub organization `NAWAT-ORG` (lowercase, hyphen as underscore), repo `NAWAT-ORG/ufuq`. Earlier names: `io.github.Anas.ufuq`, then `io.github.anas.ufuq`. Publisher stays "New Horizons". |
+| 2026-12 | 16 KB check: the 5 libwebp/libsharpyuv libraries are known upstream exceptions (allowlist); any other unaligned 64-bit library fails. |
 | 2026-12 | Room database excluded from backups. |
 | 2026-12 | Release APKs named `ufuq-v<version>-<abi>.apk`. |
 | 2026-12 | No `File.renameTo` export; the MediaStore copy is the only path. |
@@ -31,8 +41,10 @@ Dated test results and decisions, newest first. Rules derived from them live in
 | 2026-11-30 | GPL-3.0 `LICENSE` and README added. |
 
 ## 2026-12 — Before Phase 3
-- **Package renamed** to `io.github.anas.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions). Builds of the old id stay installed as a separate app until uninstalled.
+- **Package renamed** to `io.github.anas.ufuq`, then to `io.github.nawat_org.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions, docs). Builds with an old id stay installed as separate apps until uninstalled.
 - **16 KB alignment check** (`scripts/check_16kb_alignment.py`, 64-bit libraries incl. those inside `lib*.zip.so`): 550 ELF files in the arm64-v8a and x86_64 APKs. Python, QuickJS, aria2c, `libffmpeg.so` itself and 107 of 112 FFmpeg libraries are aligned. **Not aligned (0x1000):** `libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` in `libffmpeg.zip.so`, in both 64-bit ABIs. `libavcodec.so.61` needs `libwebp.so` and `libwebpmux.so`, and `libffmpeg.so` needs `libavcodec`, so FFmpeg as a whole may fail to start on 16 KB devices (merging, thumbnail embedding, metadata). The armeabi-v7a APK is all 4 KB, which doesn't matter: 16 KB devices are 64-bit.
+- **Renamed package on the phone (Poco X3, Android 12):** engine tests 6/6. YouTube extraction 12.5 s (bundled yt-dlp), 22.7 s after the update with QuickJS solving the challenge; first link with the automatic update 35.8 s.
+- **GitHub:** the org `nawat-org` exists, but the account `Ahmed2Shk` isn't a member, so the repo `NAWAT-ORG/ufuq` wasn't created and nothing was pushed. Waiting for the org owner to invite the account.
 - **16 KB emulator test: not run yet.** The Android 15 `google_apis_ps16k` x86_64 image is still downloading; the result will be added here.
 - **Build note:** after renaming the package, an incremental build failed with a stale Hilt class (`io.github.Anas.ufuq.UfuqApplication`); `./gradlew clean` fixed it.
 

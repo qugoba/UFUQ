@@ -10,7 +10,7 @@ Each phase starts only after the developer approves it.
 | 2026-11-30 | Phase 1: engine wrapper, QuickJS check, metadata extraction, URL validation | `2fa2d0b` | `phase-1-engine` |
 | 2026-11-30 | Phase 1: safe automatic yt-dlp updates (checksum, idle install, weekly) | `838517e` | `phase-1-engine` |
 | 2026-12-04 | Phase 2: Room queue, DownloadWorker, pause/resume/cancel, process-tree kill, export, notifications | `bbacd41` | `phase-2-downloads` |
-| 2026-12 | Before Phase 3: package `io.github.anas.ufuq`, docs split, database excluded from backups, APK names, 16 KB check | see git log | `phase-3-prep` |
+| 2026-12 | Before Phase 3: package `io.github.nawat_org.ufuq`, docs split, database excluded from backups, APK names, 16 KB check | see git log | `phase-3-prep` |
 
 The branches are stacked (`main` → `phase-1-engine` → `phase-2-downloads` → `phase-3-prep`) and not merged into `main` yet.
 

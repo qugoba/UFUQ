@@ -6,7 +6,7 @@ Seal and YTDLnis. This file holds the rules for every session; details are in `d
 ## Identity
 - **Name:** أُفُق in Arabic UI, **Ufuq** in English UI, file paths and the repo.
 - **Publisher:** آفاق جديدة · New Horizons ("من آفاق جديدة / by New Horizons" on About and in the README).
-- **Package:** `io.github.anas.ufuq` (namespace, applicationId, source folders). All lowercase.
+- **Package:** `io.github.nawat_org.ufuq` (namespace, applicationId, source folders). All lowercase.
 - **Saved files:** `Download/Ufuq`. **License:** GPL-3.0 (required by youtubedl-android).
 - **Distribution:** GitHub Releases (Obtainium) and F-Droid. Not Google Play.
 - **Scope:** publicly accessible media supported by yt-dlp. No DRM circumvention.
@@ -44,8 +44,8 @@ Exact versions are in `gradle/libs.versions.toml`; re-verify before bumping.
     Arabic-Indic digits and the build fails.
 12. **Exports:** the MediaStore copy to `Download/Ufuq` is the only path; check free space first.
 13. **Backups** exclude `cookies/`, `vault/`, `vault-tmp/`, `tasks/`, `ytdlp-cache/` and the Room database.
-14. **16 KB pages:** every 64-bit native library must be 16 KB aligned. Run the check below after any
-    native dependency bump.
+14. **16 KB pages:** Run the 16 KB check after any native dependency bump; known upstream exceptions
+    are listed in docs/PROGRESS.md.
 
 ## Verify after every change
 Run this before reporting a task as done:
@@ -64,7 +64,7 @@ while running in the background"):
 ```sh
 ./gradlew connectedDebugAndroidTest
 ```
-`EngineInstrumentedTest` expects cleared app data (`adb shell pm clear io.github.anas.ufuq`);
+`EngineInstrumentedTest` expects cleared app data (`adb shell pm clear io.github.nawat_org.ufuq`);
 `DownloadFlowInstrumentedTest` opens the app and downloads ~70 MB.
 
 Release APKs: `./gradlew assembleRelease copyReleaseApks` →

@@ -44,7 +44,7 @@ abstract class CopyNamedApks : DefaultTask() {
 }
 
 android {
-    namespace = "io.github.anas.ufuq"
+    namespace = "io.github.nawat_org.ufuq"
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
@@ -52,7 +52,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.anas.ufuq"
+        applicationId = "io.github.nawat_org.ufuq"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
