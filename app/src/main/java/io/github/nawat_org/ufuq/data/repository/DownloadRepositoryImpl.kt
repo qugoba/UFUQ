@@ -61,7 +61,14 @@ class DownloadRepositoryImpl @Inject constructor(
             ),
         )
         workspace.create(id)
-        request.infoJson?.let { workspace.infoJson(id).writeText(it) }
+        request.infoJson?.let { json ->
+            // The worker judges freshness by the file time, so give it the extraction time, not now:
+            // a result may have waited in the extraction cache before the user tapped Download.
+            workspace.infoJson(id).apply {
+                writeText(json)
+                request.infoJsonExtractedAtMillis?.let(::setLastModified)
+            }
+        }
         schedule(id)
         id
     }

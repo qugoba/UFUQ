@@ -49,6 +49,8 @@ data class DownloadRequest(
     val formatSelector: String,
     val audioFormat: AudioFormat? = null,
     val infoJson: String? = null,
+    /** When [infoJson] was extracted; its stream URLs expire, so the worker checks this age. */
+    val infoJsonExtractedAtMillis: Long? = null,
 )
 
 /** Formats yt-dlp can convert audio to with `--audio-format`. Converting re-encodes, so it is slow. */

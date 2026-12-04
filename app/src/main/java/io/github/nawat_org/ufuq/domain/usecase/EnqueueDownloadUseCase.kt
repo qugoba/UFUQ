@@ -28,6 +28,7 @@ class EnqueueDownloadUseCase @Inject constructor(
                 formatSelector = formatSelector,
                 audioFormat = audioFormat,
                 infoJson = media.rawInfoJson,
+                infoJsonExtractedAtMillis = media.extractedAtMillis,
             ),
         )
     }

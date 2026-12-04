@@ -11,15 +11,26 @@ import io.github.nawat_org.ufuq.domain.model.MediaExtractionException
 import io.github.nawat_org.ufuq.domain.model.MediaUrl
 import io.github.nawat_org.ufuq.domain.repository.MediaInfoRepository
 import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Singleton, because it holds the in-memory [ExtractionCache]. */
+@Singleton
 class MediaInfoRepositoryImpl @Inject constructor(
     private val engine: YoutubeDLWrapper,
     private val engineUpdates: EngineUpdateScheduler,
+    applicationScope: CoroutineScope,
 ) : MediaInfoRepository {
 
-    override suspend fun fetch(url: MediaUrl): ExtractedMedia {
+    private val cache = ExtractionCache(applicationScope, ::extract)
+
+    override fun prefetch(url: MediaUrl) = cache.prefetch(url)
+
+    override suspend fun fetch(url: MediaUrl): ExtractedMedia = cache.get(url)
+
+    private suspend fun extract(url: MediaUrl): ExtractedMedia {
         engineUpdates.awaitFirstUpdate()
 
         // getInfo() hides the raw JSON that --load-info-json needs, so run --dump-json ourselves (§6A).
