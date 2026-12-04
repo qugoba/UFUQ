@@ -25,4 +25,52 @@
     <string name="action_resume">Resume</string>
     <string name="action_retry">Retry</string>
     <string name="action_cancel">Cancel</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="nav_history">History</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_settings">Settings</string>
+    <string name="coming_soon">%1$s is coming in the next steps.</string>
+
+    <!-- Home -->
+    <string name="url_label">Video or audio link</string>
+    <string name="url_placeholder" translatable="false">https://…</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_fetch">Fetch</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_download">Download</string>
+    <string name="clipboard_link_found">Link found in clipboard — Download?</string>
+    <string name="recent_downloads">Recent downloads</string>
+    <string name="recent_empty">Downloads you start will appear here.</string>
+    <string name="enqueued_message">Added to downloads</string>
+    <string name="enqueue_failed">Couldn\'t add this download</string>
+
+    <!-- Task status -->
+    <string name="status_queued">Queued</string>
+    <string name="status_fetching">Fetching</string>
+    <string name="status_downloading">Downloading</string>
+    <string name="status_merging">Merging</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_saving_to_vault">Saving to vault</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_canceled">Canceled</string>
+
+    <!-- Format picker -->
+    <string name="picker_loading_title">Reading the link…</string>
+    <string name="picker_loading_note">This can take up to 20 seconds.</string>
+    <string name="picker_error_title">Couldn\'t read this link</string>
+    <string name="picker_tab_video">Video</string>
+    <string name="picker_tab_audio">Audio</string>
+    <string name="picker_original_audio">Original audio (no conversion)</string>
+    <string name="picker_convert_to">Convert to %1$s</string>
+    <string name="picker_convert_note">Converting re-encodes the audio, which is slower.</string>
+    <string name="picker_size_about">about %1$s</string>
+    <string name="picker_height">%1$dp</string>
+    <string name="picker_fps">%1$d fps</string>
+    <string name="picker_kbps">%1$d kbps</string>
+    <string name="thumbnail">Thumbnail</string>
 </resources>

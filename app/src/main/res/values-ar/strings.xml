@@ -25,4 +25,51 @@
     <string name="action_resume">متابعة</string>
     <string name="action_retry">إعادة المحاولة</string>
     <string name="action_cancel">إلغاء</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_downloads">التنزيلات</string>
+    <string name="nav_history">السجل</string>
+    <string name="nav_vault">الخزنة</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="coming_soon">شاشة %1$s قادمة في الخطوات التالية.</string>
+
+    <!-- Home -->
+    <string name="url_label">رابط فيديو أو صوت</string>
+    <string name="action_paste">لصق</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_fetch">جلب</string>
+    <string name="action_dismiss">إخفاء</string>
+    <string name="action_download">تنزيل</string>
+    <string name="clipboard_link_found">وُجد رابط في الحافظة — تنزيل؟</string>
+    <string name="recent_downloads">آخر التنزيلات</string>
+    <string name="recent_empty">ستظهر هنا التنزيلات التي تبدأها.</string>
+    <string name="enqueued_message">أُضيف إلى التنزيلات</string>
+    <string name="enqueue_failed">تعذّرت إضافة هذا التنزيل</string>
+
+    <!-- Task status -->
+    <string name="status_queued">في الانتظار</string>
+    <string name="status_fetching">جارٍ الجلب</string>
+    <string name="status_downloading">جارٍ التنزيل</string>
+    <string name="status_merging">جارٍ الدمج</string>
+    <string name="status_paused">متوقف مؤقتًا</string>
+    <string name="status_saving_to_vault">جارٍ الحفظ في الخزنة</string>
+    <string name="status_completed">مكتمل</string>
+    <string name="status_failed">فشل</string>
+    <string name="status_canceled">ملغى</string>
+
+    <!-- Format picker -->
+    <string name="picker_loading_title">جارٍ قراءة الرابط…</string>
+    <string name="picker_loading_note">قد يستغرق ذلك حتى 20 ثانية.</string>
+    <string name="picker_error_title">تعذّرت قراءة هذا الرابط</string>
+    <string name="picker_tab_video">فيديو</string>
+    <string name="picker_tab_audio">صوت</string>
+    <string name="picker_original_audio">الصوت الأصلي (بدون تحويل)</string>
+    <string name="picker_convert_to">تحويل إلى %1$s</string>
+    <string name="picker_convert_note">التحويل يعيد ترميز الصوت، وهو أبطأ.</string>
+    <string name="picker_size_about">حوالي %1$s</string>
+    <string name="picker_height">%1$dp</string>
+    <string name="picker_fps">%1$d إطار/ث</string>
+    <string name="picker_kbps">%1$d ك.ب/ث</string>
+    <string name="thumbnail">صورة مصغّرة</string>
 </resources>

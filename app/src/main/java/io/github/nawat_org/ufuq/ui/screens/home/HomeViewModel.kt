@@ -1,0 +1,169 @@
+package io.github.nawat_org.ufuq.ui.screens.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.nawat_org.ufuq.domain.model.AudioFormat
+import io.github.nawat_org.ufuq.domain.model.DownloadOptions
+import io.github.nawat_org.ufuq.domain.model.DownloadOptionsBuilder
+import io.github.nawat_org.ufuq.domain.model.DownloadProgress
+import io.github.nawat_org.ufuq.domain.model.DownloadTask
+import io.github.nawat_org.ufuq.domain.model.ExtractedMedia
+import io.github.nawat_org.ufuq.domain.model.MediaExtractionException
+import io.github.nawat_org.ufuq.domain.model.MediaUrl
+import io.github.nawat_org.ufuq.domain.repository.DownloadRepository
+import io.github.nawat_org.ufuq.domain.usecase.EnqueueDownloadUseCase
+import io.github.nawat_org.ufuq.domain.usecase.FetchMediaInfoUseCase
+import io.github.nawat_org.ufuq.domain.usecase.PrefetchMediaInfoUseCase
+import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class RecentDownload(val task: DownloadTask, val progress: DownloadProgress?)
+
+sealed interface PickerState {
+    data object Hidden : PickerState
+    data object Loading : PickerState
+    data class Loaded(val media: ExtractedMedia, val options: DownloadOptions) : PickerState
+    data class Failed(val details: String) : PickerState
+}
+
+data class HomeUiState(
+    val url: String = "",
+    val isValidUrl: Boolean = false,
+    /** A link found in the clipboard, or [CLIPBOARD_UNREAD] when Android only says it looks like one. */
+    val clipboardLink: String? = null,
+    val picker: PickerState = PickerState.Hidden,
+    val isEnqueueing: Boolean = false,
+) {
+    companion object {
+        const val CLIPBOARD_UNREAD = ""
+    }
+}
+
+sealed interface HomeEvent {
+    data object Enqueued : HomeEvent
+    data class EnqueueFailed(val details: String) : HomeEvent
+}
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val prefetchMediaInfo: PrefetchMediaInfoUseCase,
+    private val fetchMediaInfo: FetchMediaInfoUseCase,
+    private val enqueueDownload: EnqueueDownloadUseCase,
+    downloads: DownloadRepository,
+) : ViewModel() {
+
+    private val state = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = state.asStateFlow()
+
+    private val events = Channel<HomeEvent>(Channel.BUFFERED)
+    val eventFlow = events.receiveAsFlow()
+
+    val recentDownloads: StateFlow<List<RecentDownload>> =
+        combine(downloads.tasks, downloads.progress) { tasks, progress ->
+            tasks.take(RECENT_COUNT).map { RecentDownload(it, progress[it.id]) }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private var prefetchJob: Job? = null
+    private var pickerJob: Job? = null
+
+    /** Typing: start extracting once the text has been a valid URL for a moment (§6I.2). */
+    fun onUrlChange(text: String) {
+        val url = MediaUrl.parse(text)
+        state.update { it.copy(url = text, isValidUrl = url != null) }
+        prefetchJob?.cancel()
+        if (url != null) {
+            prefetchJob = viewModelScope.launch {
+                delay(TYPING_PAUSE_MS)
+                prefetchMediaInfo(url.value)
+            }
+        }
+    }
+
+    /** Paste and share: the text is complete, so start extracting at once. */
+    fun onUrlPasted(text: String) {
+        prefetchJob?.cancel()
+        val url = prefetchMediaInfo(text)
+        state.update { it.copy(url = text.trim(), isValidUrl = url != null) }
+    }
+
+    /**
+     * Called when the app gets focus. [text] is null when Android only reported that the clipboard
+     * probably holds a link (API 31+, read on tap to avoid the clipboard-access notice).
+     */
+    fun onClipboardChecked(text: String?, looksLikeLink: Boolean) {
+        val link = when {
+            text != null -> MediaUrl.parse(text)?.value
+            looksLikeLink -> HomeUiState.CLIPBOARD_UNREAD
+            else -> null
+        }
+        if (link == state.value.url) return
+        state.update { it.copy(clipboardLink = link) }
+        // The link is already read, so extract it now; the user will most likely use it.
+        if (!link.isNullOrEmpty()) prefetchMediaInfo(link)
+    }
+
+    fun onClipboardLinkUsed(text: String?) {
+        state.update { it.copy(clipboardLink = null) }
+        if (text != null) {
+            onUrlPasted(text)
+            if (state.value.isValidUrl) openPicker()
+        }
+    }
+
+    fun dismissClipboardLink() = state.update { it.copy(clipboardLink = null) }
+
+    fun openPicker() {
+        val url = MediaUrl.parse(state.value.url) ?: return
+        pickerJob?.cancel()
+        state.update { it.copy(picker = PickerState.Loading) }
+        pickerJob = viewModelScope.launch {
+            val picker = try {
+                val media = fetchMediaInfo(url.value)
+                PickerState.Loaded(media, DownloadOptionsBuilder.build(media.info))
+            } catch (e: MediaExtractionException) {
+                PickerState.Failed(e.message.orEmpty())
+            }
+            state.update { it.copy(picker = picker) }
+        }
+    }
+
+    /** Closing the sheet stops waiting, not the extraction: the result stays cached for later. */
+    fun closePicker() {
+        pickerJob?.cancel()
+        state.update { it.copy(picker = PickerState.Hidden) }
+    }
+
+    fun download(formatSelector: String, audioFormat: AudioFormat?) {
+        val loaded = state.value.picker as? PickerState.Loaded ?: return
+        if (state.value.isEnqueueing) return
+        state.update { it.copy(isEnqueueing = true) }
+        viewModelScope.launch {
+            try {
+                enqueueDownload(loaded.media, formatSelector, audioFormat)
+                state.update { it.copy(picker = PickerState.Hidden, url = "", isValidUrl = false) }
+                events.send(HomeEvent.Enqueued)
+            } catch (e: MediaExtractionException) {
+                events.send(HomeEvent.EnqueueFailed(e.message.orEmpty()))
+            } finally {
+                state.update { it.copy(isEnqueueing = false) }
+            }
+        }
+    }
+
+    private companion object {
+        const val RECENT_COUNT = 3
+        const val TYPING_PAUSE_MS = 400L
+    }
+}
