@@ -20,7 +20,7 @@ Requires JDK 17 and the Android SDK. Set `ANDROID_HOME`, or set `sdk.dir` in `lo
 ./gradlew connectedDebugAndroidTest  # engine tests (needs a device or emulator and internet)
 ```
 
-The project specification is in [CLAUDE.md](CLAUDE.md).
+The rules for contributors are in [CLAUDE.md](CLAUDE.md); the specification is in [docs/SPEC.md](docs/SPEC.md).
 
 ## License
 

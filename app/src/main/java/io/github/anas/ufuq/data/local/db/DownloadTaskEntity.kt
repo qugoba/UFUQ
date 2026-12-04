@@ -1,0 +1,42 @@
+package io.github.anas.ufuq.data.local.db
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import io.github.anas.ufuq.domain.model.AudioFormat
+import io.github.anas.ufuq.domain.model.DownloadStatus
+import io.github.anas.ufuq.domain.model.DownloadTask
+
+/** Enums are stored by name, so reordering them never changes stored data. */
+@Entity(tableName = "download_tasks", indices = [Index("status")])
+data class DownloadTaskEntity(
+    @PrimaryKey val id: String,
+    val url: String,
+    val title: String,
+    val thumbnailUrl: String?,
+    val formatSelector: String,
+    val audioFormat: String?,
+    val status: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val outputUri: String? = null,
+    val fileName: String? = null,
+    val sizeBytes: Long? = null,
+    val errorMessage: String? = null,
+) {
+    fun toDomain() = DownloadTask(
+        id = id,
+        url = url,
+        title = title,
+        thumbnailUrl = thumbnailUrl,
+        formatSelector = formatSelector,
+        audioFormat = audioFormat?.let { name -> AudioFormat.entries.firstOrNull { it.name == name } },
+        status = DownloadStatus.entries.firstOrNull { it.name == status } ?: DownloadStatus.FAILED,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+        outputUri = outputUri,
+        fileName = fileName,
+        sizeBytes = sizeBytes,
+        errorMessage = errorMessage,
+    )
+}

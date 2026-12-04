@@ -1,0 +1,247 @@
+package io.github.anas.ufuq.worker
+
+import android.content.Context
+import android.os.Build
+import android.util.Log
+import androidx.core.net.toUri
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
+import androidx.work.WorkInfo
+import androidx.work.WorkerParameters
+import com.yausername.youtubedl_android.YoutubeDLException
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import io.github.anas.ufuq.data.engine.DownloadCommand
+import io.github.anas.ufuq.data.engine.ProcessTreeKiller
+import io.github.anas.ufuq.data.engine.YoutubeDLWrapper
+import io.github.anas.ufuq.data.engine.YtDlpEvent
+import io.github.anas.ufuq.data.engine.YtDlpOutputParser
+import io.github.anas.ufuq.data.local.db.DownloadTaskDao
+import io.github.anas.ufuq.data.local.db.transition
+import io.github.anas.ufuq.data.repository.ConcurrencyController
+import io.github.anas.ufuq.data.repository.InMemoryProgressStore
+import io.github.anas.ufuq.data.storage.ExportException
+import io.github.anas.ufuq.data.storage.MediaExporter
+import io.github.anas.ufuq.data.storage.TaskWorkspace
+import io.github.anas.ufuq.domain.model.DownloadPhase
+import io.github.anas.ufuq.domain.model.DownloadStatus
+import io.github.anas.ufuq.domain.model.DownloadTask
+import io.github.anas.ufuq.domain.model.MediaUrl
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Runs one download: waits for a free slot, becomes a foreground service, runs yt-dlp in the task's
+ * folder and saves the result to Downloads. Room only records status changes (§6E).
+ *
+ * Stopping: a user pause or cancel sets the status first and then cancels this work, so the status
+ * says what to do with the files. Android's `dataSync` time limit pauses the task (§5B). Any other
+ * stop, such as lost network, leaves it queued and WorkManager runs it again later, continuing from
+ * the partial files.
+ */
+@HiltWorker
+class DownloadWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val dao: DownloadTaskDao,
+    private val engine: YoutubeDLWrapper,
+    private val workspace: TaskWorkspace,
+    private val exporter: MediaExporter,
+    private val progressStore: InMemoryProgressStore,
+    private val concurrency: ConcurrencyController,
+    private val notifications: NotificationHelper,
+    private val wifiLock: WifiLockController,
+    private val killer: ProcessTreeKiller,
+) : CoroutineWorker(context, params) {
+
+    private val taskId: String? get() = inputData.getString(KEY_TASK_ID)
+
+    override suspend fun getForegroundInfo(): ForegroundInfo {
+        val id = requireNotNull(taskId)
+        return notifications.foregroundInfo(id, dao.get(id)?.title.orEmpty(), progressStore.progress.value[id])
+    }
+
+    override suspend fun doWork(): Result {
+        val id = taskId ?: return Result.failure()
+        val task = dao.get(id)?.toDomain() ?: return Result.success()
+        if (task.status !in DownloadStatus.RUNNABLE) return Result.success()
+
+        progressStore.setPhase(id, DownloadPhase.WAITING)
+        return try {
+            concurrency.withPermit { download(task) }
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { onStopped(task) }
+            throw e
+        } finally {
+            withContext(NonCancellable) { killProcesses(id) }
+        }
+    }
+
+    private suspend fun download(task: DownloadTask): Result {
+        val id = task.id
+        if (!becomeForeground(task)) return Result.success()
+        wifiLock.acquire()
+        try {
+            workspace.create(id)
+            val infoJson = workspace.infoJson(id).takeIf { it.isFile }?.let { file ->
+                // YouTube's stream URLs expire after a few hours; then extract again instead.
+                if (System.currentTimeMillis() - file.lastModified() < INFO_JSON_MAX_AGE_MS) file else null.also { file.delete() }
+            }
+            val startStatus = if (infoJson != null) DownloadStatus.DOWNLOADING else DownloadStatus.FETCHING
+            // The user may have paused or cancelled while this waited for a slot.
+            if (!dao.transition(id, DownloadStatus.RUNNABLE, startStatus)) return Result.success()
+            progressStore.setPhase(id, if (infoJson != null) DownloadPhase.DOWNLOADING else DownloadPhase.EXTRACTING)
+            notifications.updateProgress(id, task.title, progressStore.progress.value[id])
+
+            val request = if (infoJson != null) {
+                engine.newRequest()
+            } else {
+                engine.newRequest(MediaUrl.parse(task.url) ?: return fail(task, "Invalid URL"))
+            }
+            DownloadCommand.options(
+                formatSelector = task.formatSelector,
+                audioFormat = task.audioFormat,
+                tempDir = workspace.tempDir(id).absolutePath,
+                outputDir = workspace.outputDir(id).absolutePath,
+                infoJsonPath = infoJson?.absolutePath,
+            ).forEach { option -> option.value?.let { request.addOption(option.name, it) } ?: request.addOption(option.name) }
+
+            runYtDlp(task, request, startStatus)
+
+            val file = workspace.finishedFile(id) ?: return fail(task, "yt-dlp finished without producing a file")
+            progressStore.setPhase(id, DownloadPhase.SAVING)
+            notifications.updateProgress(id, task.title, progressStore.progress.value[id])
+            val exported = exporter.export(file)
+            val completed = dao.complete(
+                id = id,
+                from = DownloadStatus.RUNNABLE.map { it.name },
+                uri = exported.uri,
+                fileName = exported.displayName,
+                size = exported.sizeBytes,
+                now = System.currentTimeMillis(),
+            ) > 0
+            if (!completed) {
+                // Paused or cancelled while saving. A resume finds the finished file and saves it again.
+                runCatching { applicationContext.contentResolver.delete(exported.uri.toUri(), null, null) }
+                return Result.success()
+            }
+            workspace.delete(id)
+            progressStore.remove(id)
+            notifications.showCompleted(id, task.title, exported)
+            return Result.success()
+        } catch (e: YoutubeDLException) {
+            return fail(task, summarize(e.message))
+        } catch (e: ExportException) {
+            return fail(task, e.message)
+        } finally {
+            wifiLock.release()
+        }
+    }
+
+    private suspend fun runYtDlp(task: DownloadTask, request: com.yausername.youtubedl_android.YoutubeDLRequest, startStatus: DownloadStatus) {
+        val events = Channel<YtDlpEvent>(Channel.UNLIMITED)
+        coroutineScope {
+            val consumer = launch {
+                var status = startStatus
+                var lastNotification = 0L
+                for (event in events) {
+                    progressStore.onEvent(task.id, event)
+                    // Room gets each status change once.
+                    val next = when {
+                        event is YtDlpEvent.Progress && status == DownloadStatus.FETCHING -> DownloadStatus.DOWNLOADING
+                        event == YtDlpEvent.Merging && status != DownloadStatus.MUXING -> DownloadStatus.MUXING
+                        else -> null
+                    }
+                    if (next != null && dao.transition(task.id, listOf(status), next)) status = next
+                    val now = System.currentTimeMillis()
+                    if (event !is YtDlpEvent.Progress || now - lastNotification >= NOTIFICATION_INTERVAL_MS) {
+                        lastNotification = now
+                        notifications.updateProgress(task.id, task.title, progressStore.progress.value[task.id])
+                    }
+                }
+            }
+            try {
+                engine.execute(request) { line -> YtDlpOutputParser.parse(line)?.let(events::trySend) }
+            } finally {
+                events.close()
+            }
+            consumer.join()
+        }
+    }
+
+    /** Returns false, after pausing the task, if Android doesn't allow a foreground service now. */
+    private suspend fun becomeForeground(task: DownloadTask): Boolean = try {
+        setForeground(notifications.foregroundInfo(task.id, task.title, progressStore.progress.value[task.id]))
+        true
+    } catch (e: IllegalStateException) {
+        // ForegroundServiceStartNotAllowedException (API 31+): started from the background, or the
+        // dataSync time limit is used up. Only the user can continue it (§5B).
+        Log.w(TAG, "Could not start the foreground service", e)
+        dao.transition(task.id, DownloadStatus.RUNNABLE, DownloadStatus.PAUSED)
+        progressStore.remove(task.id)
+        notifications.showNeedsResume(task.id, task.title, NotificationHelper.ResumeReason.BACKGROUND_START)
+        false
+    }
+
+    private suspend fun onStopped(task: DownloadTask) {
+        val id = task.id
+        killProcesses(id)
+        when {
+            dao.get(id)?.status == DownloadStatus.CANCELED.name -> {
+                workspace.delete(id)
+                progressStore.remove(id)
+                notifications.cancel(id)
+            }
+            dao.get(id)?.status == DownloadStatus.PAUSED.name -> {
+                progressStore.remove(id)
+                notifications.cancel(id)
+            }
+            // The dataSync time limit exists only on Android 15+ (stopReason itself needs API 31).
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
+                stopReason == WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT -> {
+                dao.transition(id, DownloadStatus.RUNNABLE, DownloadStatus.PAUSED)
+                progressStore.remove(id)
+                notifications.showNeedsResume(id, task.title, NotificationHelper.ResumeReason.TIME_LIMIT)
+            }
+            else -> {
+                // Lost network or another system stop: WorkManager runs this work again later.
+                dao.transition(id, DownloadStatus.RUNNABLE - DownloadStatus.QUEUED, DownloadStatus.QUEUED)
+                progressStore.setPhase(id, DownloadPhase.WAITING)
+            }
+        }
+    }
+
+    private suspend fun fail(task: DownloadTask, message: String?): Result {
+        Log.w(TAG, "Download failed: $message")
+        dao.transition(task.id, DownloadStatus.RUNNABLE, DownloadStatus.FAILED, error = message)
+        progressStore.remove(task.id)
+        notifications.cancel(task.id)
+        notifications.showFailed(task.id, task.title, message)
+        return Result.success()
+    }
+
+    private fun killProcesses(taskId: String) {
+        val killed = killer.killProcessesMentioning(workspace.processMarker(taskId))
+        if (killed.isNotEmpty()) Log.i(TAG, "Stopped ${killed.size} leftover process(es)")
+    }
+
+    companion object {
+        const val KEY_TASK_ID = "task_id"
+        private const val TAG = "UfuqDownload"
+        private const val INFO_JSON_MAX_AGE_MS = 3L * 60 * 60 * 1000
+        private const val NOTIFICATION_INTERVAL_MS = 1_000L
+        private const val MAX_ERROR_LENGTH = 500
+
+        /** yt-dlp's last ERROR line, which says what went wrong, without the rest of its output. */
+        fun summarize(output: String?): String {
+            val lines = output.orEmpty().lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val error = lines.lastOrNull { it.startsWith("ERROR:") }?.removePrefix("ERROR:")?.trim()
+            return (error ?: lines.lastOrNull() ?: "yt-dlp failed").take(MAX_ERROR_LENGTH)
+        }
+    }
+}

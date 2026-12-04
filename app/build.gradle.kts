@@ -1,3 +1,7 @@
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuiltArtifactsLoader
+import com.android.build.api.variant.FilterConfiguration
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,8 +10,41 @@ plugins {
     alias(libs.plugins.room)
 }
 
+/**
+ * Copies a variant's per-ABI APKs as `ufuq-v<version>-<abi>.apk` (debug builds add `-debug`), the
+ * names Obtainium and GitHub Releases expect. AGP 9 no longer lets the build rename its own outputs.
+ */
+abstract class CopyNamedApks : DefaultTask() {
+    @get:InputFiles
+    abstract val apkFolder: DirectoryProperty
+
+    @get:Internal
+    abstract val loader: Property<BuiltArtifactsLoader>
+
+    @get:Input
+    abstract val versionName: Property<String>
+
+    @get:Input
+    abstract val suffix: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val artifacts = loader.get().load(apkFolder.get()) ?: error("No APKs in ${apkFolder.get()}")
+        val out = outputDir.get().asFile.apply { deleteRecursively(); mkdirs() }
+        artifacts.elements.forEach { apk ->
+            val abi = apk.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier ?: "universal"
+            val target = File(out, "ufuq-v${versionName.get()}-$abi${suffix.get()}.apk")
+            File(apk.outputFile).copyTo(target, overwrite = true)
+            logger.lifecycle("APK: ${target.relativeTo(project.rootDir)}")
+        }
+    }
+}
+
 android {
-    namespace = "io.github.Anas.ufuq"
+    namespace = "io.github.anas.ufuq"
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
@@ -15,7 +52,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.Anas.ufuq"
+        applicationId = "io.github.anas.ufuq"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
@@ -66,6 +103,22 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+}
+
+// `./gradlew copyReleaseApks` (or copyDebugApks) puts named APKs in app/build/outputs/named-apk/.
+androidComponents {
+    onVariants { variant ->
+        val name = variant.name.replaceFirstChar { it.uppercase() }
+        tasks.register<CopyNamedApks>("copy${name}Apks") {
+            group = "build"
+            description = "Copies the ${variant.name} APKs as ufuq-v<version>-<abi>.apk."
+            apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
+            loader.set(variant.artifacts.getBuiltArtifactsLoader())
+            versionName.set(variant.outputs.first().versionName.map { it ?: "0" })
+            suffix.set(if (variant.buildType == "release") "" else "-${variant.buildType}")
+            outputDir.set(layout.buildDirectory.dir("outputs/named-apk/${variant.name}"))
+        }
     }
 }
 

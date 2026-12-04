@@ -1,0 +1,66 @@
+# Ufuq — Progress Log
+
+Dated test results and decisions, newest first. Rules derived from them live in
+[SPEC.md](SPEC.md); this file keeps the evidence.
+
+## Open risks
+- **16 KB page size:** five libwebp libraries inside `libffmpeg.zip.so` are 4 KB aligned, and FFmpeg's `libavcodec` depends on them (see 2026-12 below).
+- **yt-dlp auto-update:** a future yt-dlp may drop support for the bundled Python 3.12 or QuickJS. There is no health check or rollback after an update.
+- **Incomplete format lists:** if the connection drops while yt-dlp downloads YouTube's player code (~0.8 MB), it only warns `n challenge solving failed` and returns fewer formats.
+- **Extraction speed:** QuickJS challenge solving makes YouTube extraction ~22 s on a mid-range phone. A faster runtime can't be swapped in by passing another `quickjs:<path>` (the library's own path wins); options are overriding `libqjs.so` at packaging time or bundling `deno`/`node`.
+- **Supply chain:** the update checksum comes from the same GitHub release as the file; it catches damage, not a compromised release.
+
+## Open decisions
+- Retry extraction once when `n challenge solving failed` appears? (recommended)
+- Health check + rollback after a yt-dlp update? (recommended before the first release)
+- Phase 3 theme: wait for Stitch designs (Phase 0) or start from brand-color Material 3 defaults?
+- How to handle the 16 KB FFmpeg problem (see 2026-12).
+
+## Decisions
+| Date | Decision |
+|---|---|
+| 2026-12 | Package `io.github.anas.ufuq` (lowercase; was `io.github.Anas.ufuq`). |
+| 2026-12 | Room database excluded from backups. |
+| 2026-12 | Release APKs named `ufuq-v<version>-<abi>.apk`. |
+| 2026-12 | No `File.renameTo` export; the MediaStore copy is the only path. |
+| 2026-12 | Vault tasks in Room: generic title, no thumbnail URL, row deleted after encryption or cancel. |
+| 2026-12 | Phase 3 starts with extraction on URL arrival. |
+| 2026-11-30 | yt-dlp updates automatically (before the first extraction, then weekly on app open), with our own verified updater. |
+| 2026-11-30 | `--fragment-retries 10` instead of `infinite`. |
+| 2026-11-30 | Wi-Fi lock `HIGH_PERF` on API 29–33 only. |
+| 2026-11-30 | GPL-3.0 `LICENSE` and README added. |
+
+## 2026-12 — Before Phase 3
+- **Package renamed** to `io.github.anas.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions). Builds of the old id stay installed as a separate app until uninstalled.
+- **16 KB alignment check** (`scripts/check_16kb_alignment.py`, 64-bit libraries incl. those inside `lib*.zip.so`): 550 ELF files in the arm64-v8a and x86_64 APKs. Python, QuickJS, aria2c, `libffmpeg.so` itself and 107 of 112 FFmpeg libraries are aligned. **Not aligned (0x1000):** `libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` in `libffmpeg.zip.so`, in both 64-bit ABIs. `libavcodec.so.61` needs `libwebp.so` and `libwebpmux.so`, and `libffmpeg.so` needs `libavcodec`, so FFmpeg as a whole may fail to start on 16 KB devices (merging, thumbnail embedding, metadata). The armeabi-v7a APK is all 4 KB, which doesn't matter: 16 KB devices are 64-bit.
+- **16 KB emulator test: not run yet.** The Android 15 `google_apis_ps16k` x86_64 image is still downloading; the result will be added here.
+- **Build note:** after renaming the package, an incremental build failed with a stale Hilt class (`io.github.Anas.ufuq.UfuqApplication`); `./gradlew clean` fixed it.
+
+## 2026-12-04 — Phase 2 (download pipeline)
+Device: Xiaomi Poco X3 NFC (`surya`, Android 12 / API 31, arm64, MIUI). Unit tests: 65 passed. Lint: 0 errors.
+- **Download tests (5/5 passed, 387 s):** a direct file saved to `Download/Ufuq`; a YouTube download that reused the extraction (no `FETCHING`) and merged video and audio; pause left no process and kept the `.part` file, and resume continued from it; cancel left no process or folder; with a limit of 1 only one download ran while the other waited. No task folders or files were left afterwards.
+- **Engine tests on the same phone (6/6 passed):** YouTube extraction 14.5 s and 12.4 s with the bundled yt-dlp (no challenge solved); first link with automatic update 38.3 s (includes the update); 21.7 s extraction and 22.2 s sample download with yt-dlp 2026.11.23, where **QuickJS solved the challenge on a real phone**. Cancel took 2 ms. One run each, not a benchmark.
+- The phone's connection gave ~240 KB/s, so transfer speed wasn't measured. The phone's log buffer (256 KiB) was flooded by MIUI, so per-test timings of the download tests were lost.
+- **MIUI:** tests need the app permission "Display pop-up windows while running in the background"; without it `ActivityScenario` hangs (`MIUILOG- Permission Denied Activity`).
+- **Emulator:** the Android 15 x86_64 emulator couldn't start the app under host memory pressure ("failed to complete startup", load average 54 on 2 cores, 0.8 GB free host RAM). Not a code problem.
+- **Build:** with the Arabic system locale, Room generated `var _argIndex: Int = ١` and the build failed; fixed with `-Duser.language=en` in `gradle.properties`.
+- **Not tested:** Android 15 `dataSync` time limit, refused background foreground-service start, network-loss resume, export on API 24–28, Wi-Fi lock effect, release/R8.
+- **Known limits:** waiting downloads aren't served in order; `FAILED` task folders are deleted at the next app start, so a Retry after a restart starts over.
+
+## 2026-11-30 — Phase 1 (engine) and automatic updates
+Device: Android 15 x86_64 emulator. Unit tests: 29 passed.
+- QuickJS `2025-04-26` and `yt_dlp_ejs` 0.3.1 found on Android; FFmpeg 7.1.1.
+- Bundled yt-dlp 2025.11.12: YouTube returned 35 formats up to 2160p, and 1080p video and audio samples downloaded **without** a solved challenge (yt-dlp skipped `web` formats because YouTube forces SABR; streams came from another client, probably `android_sdkless`).
+- yt-dlp 2026.11.23 (`yt_dlp_ejs` 0.8.0): QuickJS solved the challenge; 57 formats.
+- Automatic update: opening the app updated yt-dlp after ~26 s, with a SHA-256 identical to the official release. In two clean runs the update finished before the first extraction (57 formats); in a run where it took longer than 20 s, the first extraction used the bundled version and the update was installed afterwards.
+- In 2 of 6 logged runs the player-code download dropped (`IncompleteRead`, SSL error), the challenge wasn't solved, and fewer formats came back.
+- yt-dlp 2025.11.12 disables its preprocessed-player cache; repeated extractions showed no consistent speedup from `--cache-dir`.
+- `run-as` shells have no internet permission, so engine diagnostics must run from instrumented tests.
+
+## 2026-11-27 — Setup review
+- `youtubedl-android` 0.18.1 bundles QuickJS and adds `--js-runtimes` to every request; Deno isn't bundled.
+- The library's `destroyProcessById` passes our id to `pstree` as if it were a PID (child processes survive), and its `updateYoutubeDL` has no checksum or timeout and can leave a broken yt-dlp. Both are replaced in the app.
+- Compose BOM 2026.11.01 requires `compileSdk` 37.1+; set to 37.2.
+- Tink 1.24 `AndroidKeystore.generateNewKeyWithSpec` + `getAead` allow an auth-bound vault key.
+- WorkManager 2.12 handles `Service.onTimeout`; `stopReason` needs API 31.
+- `WIFI_MODE_FULL_LOW_LATENCY` works only with the screen on and the app in the foreground; from API 34 `HIGH_PERF` becomes low-latency.
