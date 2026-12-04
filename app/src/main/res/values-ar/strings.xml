@@ -2,4 +2,27 @@
 <resources>
     <string name="app_name">أُفُق</string>
     <string name="publisher">من آفاق جديدة</string>
+
+    <string name="channel_downloads">التنزيلات</string>
+    <string name="channel_download_events">تحديثات التنزيل</string>
+    <string name="download_untitled">بلا عنوان</string>
+    <string name="phase_waiting">بانتظار البدء</string>
+    <string name="phase_extracting">جارٍ قراءة معلومات الوسائط</string>
+    <string name="phase_downloading">جارٍ التنزيل</string>
+    <string name="phase_downloading_video">جارٍ تنزيل الفيديو</string>
+    <string name="phase_downloading_audio">جارٍ تنزيل الصوت</string>
+    <string name="phase_merging">جارٍ دمج الفيديو والصوت</string>
+    <string name="phase_post_processing">جارٍ الإنهاء</string>
+    <string name="phase_saving">جارٍ الحفظ في التنزيلات</string>
+    <string name="notification_size_of_total">%1$s من %2$s</string>
+    <string name="notification_speed">%1$s/ث</string>
+    <string name="notification_eta">متبقٍّ %1$s</string>
+    <string name="notification_completed">اكتمل التنزيل. اضغط للفتح.</string>
+    <string name="notification_failed">فشل التنزيل</string>
+    <string name="notification_paused_time_limit">توقّف مؤقتًا: انتهى الوقت اليومي الذي يسمح به أندرويد للتنزيل في الخلفية. اضغط «متابعة» للإكمال.</string>
+    <string name="notification_paused_background">توقّف مؤقتًا: لا يسمح أندرويد ببدء التنزيل والتطبيق في الخلفية. اضغط «متابعة» للإكمال.</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">متابعة</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_cancel">إلغاء</string>
 </resources>

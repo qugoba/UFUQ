@@ -38,6 +38,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Pause, resume and cancel buttons in download notifications. -->
+        <receiver
+            android:name=".worker.DownloadActionReceiver"
+            android:exported="false" />
+
         <!-- WorkManager's foreground service runs downloads as dataSync (§5B). -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

@@ -66,12 +66,17 @@ class YoutubeDLWrapper @Inject constructor(
 
     /**
      * Runs [request] once; the library adds options to it, so don't reuse it. Cancelling the
-     * coroutine interrupts the blocking call, and the library then kills the yt-dlp process.
+     * coroutine interrupts the blocking call, and the library then kills the yt-dlp process (but
+     * not its children: see [ProcessTreeKiller]).
+     *
+     * @param onLine called on a background thread with each line yt-dlp prints to stdout.
      */
-    suspend fun execute(request: YoutubeDLRequest): YoutubeDLResponse {
+    suspend fun execute(request: YoutubeDLRequest, onLine: ((String) -> Unit)? = null): YoutubeDLResponse {
         initialize()
+        val callback: ((Float, Long, String) -> Unit)? = onLine?.let { { _, _, line -> it(line) } }
         return runInterruptible(Dispatchers.IO) {
-            gate.run { YoutubeDL.getInstance().execute(request, null, null) }
+            // No process id: the library's process registry is only needed by its broken destroyProcessById.
+            gate.run { YoutubeDL.getInstance().execute(request, null, callback) }
         }
     }
 

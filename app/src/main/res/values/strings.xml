@@ -2,4 +2,27 @@
 <resources>
     <string name="app_name">Ufuq</string>
     <string name="publisher">by New Horizons</string>
+
+    <string name="channel_downloads">Downloads</string>
+    <string name="channel_download_events">Download updates</string>
+    <string name="download_untitled">Untitled</string>
+    <string name="phase_waiting">Waiting to start</string>
+    <string name="phase_extracting">Reading media details</string>
+    <string name="phase_downloading">Downloading</string>
+    <string name="phase_downloading_video">Downloading video</string>
+    <string name="phase_downloading_audio">Downloading audio</string>
+    <string name="phase_merging">Merging video and audio</string>
+    <string name="phase_post_processing">Finishing up</string>
+    <string name="phase_saving">Saving to Downloads</string>
+    <string name="notification_size_of_total">%1$s of %2$s</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_eta">%1$s left</string>
+    <string name="notification_completed">Download complete. Tap to open.</string>
+    <string name="notification_failed">Download failed</string>
+    <string name="notification_paused_time_limit">Paused: Android\'s daily time limit for background downloads was reached. Tap Resume to continue.</string>
+    <string name="notification_paused_background">Paused: Android doesn\'t allow the download to start while the app is in the background. Tap Resume to continue.</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
 </resources>

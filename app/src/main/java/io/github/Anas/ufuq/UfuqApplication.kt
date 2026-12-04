@@ -11,9 +11,15 @@ import com.yausername.youtubedl_android.YoutubeDLException
 import dagger.hilt.android.HiltAndroidApp
 import io.github.Anas.ufuq.data.engine.EngineUpdateScheduler
 import io.github.Anas.ufuq.data.engine.YoutubeDLWrapper
+import io.github.Anas.ufuq.data.local.db.DownloadTaskDao
 import io.github.Anas.ufuq.data.local.prefs.SettingsStore
+import io.github.Anas.ufuq.data.storage.TaskWorkspace
+import io.github.Anas.ufuq.domain.model.DownloadStatus
+import io.github.Anas.ufuq.domain.repository.DownloadRepository
+import io.github.Anas.ufuq.worker.NotificationHelper
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp
@@ -34,6 +40,18 @@ class UfuqApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var settings: SettingsStore
 
+    @Inject
+    lateinit var downloads: DownloadRepository
+
+    @Inject
+    lateinit var downloadTasks: DownloadTaskDao
+
+    @Inject
+    lateinit var workspace: TaskWorkspace
+
+    @Inject
+    lateinit var notifications: NotificationHelper
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -41,6 +59,13 @@ class UfuqApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        notifications.createChannels()
+        // Delete working folders of tasks that finished, failed or are gone (§6D.3). The vault has its own cleanup.
+        applicationScope.launch(Dispatchers.IO) {
+            val keep = downloadTasks.idsWithStatus(DownloadStatus.KEEPS_FILES.map { it.name }).toSet()
+            val deleted = workspace.deleteAllExcept(keep)
+            if (deleted > 0) Log.i(TAG, "Deleted $deleted unused task folder(s)")
+        }
         // Prepare the engine early so the first link doesn't wait for it. If this fails, the first
         // request tries again and reports the error.
         applicationScope.launch {

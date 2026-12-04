@@ -22,7 +22,8 @@ Build a fast, lightweight, ad-free Android video and audio downloader following 
 
 ## 2. Tech Stack & Core Libraries
 - **Language:** Kotlin 2.x with Coroutines and Flow. AGP 9+ has built-in Kotlin support: do **not** apply `org.jetbrains.kotlin.android` in the app module (it is only declared `apply false` at the root to pin the Kotlin version).
-- **Verified versions:** the pinned versions live in `gradle/libs.versions.toml`. This set passes `assembleDebug` and `lintDebug` together (2026-11-30); release/R8 builds and on-device behavior are not tested yet. Re-verify before bumping.
+- **Verified versions:** the pinned versions live in `gradle/libs.versions.toml`. This set passes `assembleDebug` and `lintDebug` together (2026-12-04) and runs on an Android 15 emulator and an Android 12 phone; release/R8 builds are not tested yet. Re-verify before bumping.
+- **Build locale:** `gradle.properties` runs Gradle and the Kotlin daemon with `-Duser.language=en`. With an Arabic system locale, Room's code generator writes Arabic-Indic digits (e.g. `١`) into generated Kotlin and the build fails. Keep these flags.
 - **UI Framework:** Jetpack Compose with Material Design 3 (Dynamic Color support, Single-Activity architecture).
 - **Architecture:** Clean Architecture + MVVM with Unidirectional Data Flow (`StateFlow`).
 - **Dependency Injection:** Dagger Hilt.
@@ -59,7 +60,8 @@ io.github.Anas.ufuq/
 │   ├── local/
 │   │   ├── db/         # Room Database, DAOs, DownloadTaskEntity
 │   │   └── prefs/      # Jetpack DataStore preferences
-│   ├── engine/         # YoutubeDLWrapper, JsRuntimeConfig, EngineUpdateScheduler, YtDlpDownloader, IdleGate, FFmpeg/Aria2c init
+│   ├── engine/         # YoutubeDLWrapper, JsRuntimeConfig, EngineUpdateScheduler, YtDlpDownloader, IdleGate, DownloadCommand, YtDlpOutputParser, ProcessTreeKiller
+│   ├── storage/        # TaskWorkspace (per-task folders), MediaExporter (Download/Ufuq)
 │   ├── cookies/        # CookieStore, NetscapeCookieWriter/Parser, CookieProfileRepository
 │   ├── vault/          # VaultKeyManager, VaultCrypto (Tink StreamingAead), VaultIndex, VaultRepository, EncryptedDataSource
 │   └── repository/     # DownloadRepositoryImpl, InMemoryProgressStore, ConcurrencyController
@@ -70,7 +72,9 @@ io.github.Anas.ufuq/
 │   └── usecase/        # FetchMediaInfoUseCase, EnqueueDownloadUseCase, PauseResumeUseCase, UpdateEngineUseCase
 ├── worker/
 │   ├── DownloadWorker.kt       # CoroutineWorker with ForegroundInfo & timeout handling
-│   └── NotificationHelper.kt   # Progress, pause/cancel actions, completion notifications
+│   ├── NotificationHelper.kt   # Progress, pause/cancel actions, completion notifications
+│   ├── DownloadActionReceiver.kt  # Notification buttons (not exported)
+│   └── WifiLockController.kt   # §6I.7
 └── ui/
     ├── main/           # MainActivity, NavHost
     ├── share/          # Transparent ShareActivity + ModalBottomSheet for ACTION_SEND
@@ -130,18 +134,22 @@ io.github.Anas.ufuq/
    - Build `YoutubeDLRequest(url)` with the selected format selector (e.g., `-f bestvideo[height<=1080]+bestaudio/best`).
    - **Acceleration:** Follow the Speed Engine rules in §6I (automatic downloader choice per format: `-N 8` for fragmented formats, `--http-chunk-size 10M` for YouTube, aria2c only for direct non-YouTube files).
    - **Audio Extraction:** Default: download the original audio stream (M4A/Opus) without conversion. Only when the user picks another format pass `-x --audio-format <mp3|flac|…>`. Always add `--embed-thumbnail --add-metadata`.
+   - `--add-metadata` rewrites the file with FFmpeg, so the saved size differs slightly from the source size. Phase 2 also passes `--no-mtime` (otherwise galleries sort the file by upload date) and `-o "%(title).150B [%(id)s].%(ext)s"` (byte limit keeps Arabic titles under the 255-byte name limit). The full option list is in `DownloadCommand`.
 
 ### B. Concurrency Control (2–3 Active Downloads)
 - Do **not** rely on `WorkManager` alone to limit parallel downloads.
 - Gate active `yt-dlp`/`FFmpeg` execution in `DownloadRepository` (or a dedicated `DownloadConcurrencyManager`) using a Kotlin Coroutines `Semaphore` configured to the user's limit (default `2`, maximum `3`) to prevent CPU thermal throttling and memory pressure during `FFmpeg` muxing.
+- **Implemented as `ConcurrencyController`** (not a fixed `Semaphore`) so the limit (`maxConcurrentDownloads` in DataStore) can change while downloads run. Waiting downloads are not served in order (no FIFO); a worker waits for a slot before it becomes a foreground service.
 
 ### C. Pause, Resume & Cancel Semantics
 `yt-dlp` does not support native process suspension. Implement explicit lifecycle controls:
 - **Process ID:** Always start downloads with `YoutubeDL.getInstance().execute(request, processId = taskId, callback)` so the process can be targeted later.
-- **Library bug to handle in Phase 2:** `destroyProcessById(id)` passes our process ID string to `pstree` as if it were an OS PID, so it does not reliably find child processes (FFmpeg, aria2c, QuickJS). They may keep running after pause/cancel. Test this, and stop any leftover children before resuming or deleting files.
-- **Pause:** Terminate the running subprocess via `YoutubeDL.getInstance().destroyProcessById(taskId)`, preserve `.part` files in the task's temp directory, and set Room status to `PAUSED`.
-- **Resume:** Re-enqueue the task with `--continue` targeting the same per-task temp directory so `yt-dlp` resumes from existing `.part` files.
-- **Cancel:** Call `destroyProcessById(taskId)`, delete the task's temp directory and all `.part` files, and update Room status to `CANCELED` (or delete the record).
+- **Don't use the library's process ids or `destroyProcessById`:** it passes our id string to `pstree` as if it were an OS PID, so child processes (FFmpeg, aria2c, QuickJS) survive a pause or cancel. Instead `ProcessTreeKiller` reads `/proc`, finds every process whose command line contains the task's folder path (`TaskWorkspace.processMarker`), and kills it with all descendants, children first. Every yt-dlp run for a task must therefore have the task folder on its command line (the `-P` options do this).
+- **Status changes are compare-and-set in Room** (`DownloadTaskDao.transition`): the user's action is written first, then the work is cancelled, and the worker reads the status to decide what to do with the files. This prevents a pause or cancel from racing with completion.
+- **Pause:** set `PAUSED`, cancel the unique work (`download-<taskId>`); the worker kills the process tree and keeps the task folder.
+- **Resume:** set `QUEUED` and enqueue again (`ExistingWorkPolicy.REPLACE`); yt-dlp's `--continue` resumes from the `.part` files. Also allowed for `FAILED` tasks (Retry).
+- **Cancel:** set `CANCELED`, cancel the work, wait up to 10 s for it to finish, kill leftover processes, delete the task folder. The row is kept with status `CANCELED`.
+- **Other stops** (lost network, system stop): the task goes back to `QUEUED` and WorkManager runs it again when its `CONNECTED` constraint is met (§6I.8). The `dataSync` time limit (Android 15+) and a refused foreground-service start (Android 12+) set `PAUSED` and post a notification with Resume.
 
 ### D. Two-Stage Storage Strategy (Preventing Gallery Pollution)
 Never download directly into public shared storage, as `.part` files and unmuxed `FFmpeg` streams will pollute the Android Gallery and Music apps.
@@ -238,20 +246,20 @@ Goal: minimum time from link to file, and maximum throughput the connection allo
 1. **Solve YouTube throttling first.** Without a JS runtime yt-dlp cannot solve YouTube's `n` challenge and YouTube throttles the stream to roughly playback speed. The JS runtime from §3 is therefore also the #1 speed feature. Also pass `--throttled-rate 100K` so yt-dlp re-extracts automatically when a stream gets throttled mid-download.
 2. **Zero-wait extraction:**
    - Start `getInfo` the moment a URL arrives (share intent, paste, or clipboard detection), before the user taps anything; cache the result per URL in memory.
-   - Save the extracted info JSON to the task's work dir and start the download with `--load-info-json <file>` so `execute` does **not** extract again (saves one full extraction per download). yt-dlp already falls back by itself: if the download from the info file fails with a `DownloadError`, it retries from the JSON's `webpage_url` (but see the retry warning in item 8).
+   - Save the extracted info JSON to the task's work dir (`info.json`; used only if younger than 3 hours, because stream URLs expire) and start the download with `--load-info-json <file>` so `execute` does **not** extract again (saves one full extraction per download). yt-dlp already falls back by itself: if the download from the info file fails with a `DownloadError`, it retries from the JSON's `webpage_url` (but see the retry warning in item 8).
    - Keep yt-dlp's cache enabled with a persistent `--cache-dir <filesDir>/ytdlp-cache`. It stores some player data, but yt-dlp 2025.11.12 turns off its preprocessed-player cache (`_ENABLE_PREPROCESSED_PLAYER_CACHE = False`), and repeating an extraction on the emulator gave no consistent speedup. The real saving comes from `--load-info-json` above. This option is **mandatory** on every request: `youtubedl-android` adds `--no-cache-dir` itself whenever `--cache-dir` is missing.
    - Use `--no-playlist` unless the user explicitly picks a playlist.
 3. **Smart downloader per format** (chosen automatically, user can override in Settings → Advanced):
    - Fragmented HLS/DASH formats: native downloader with `-N 8` (concurrent fragments).
    - YouTube progressive/https formats: native downloader with `--http-chunk-size 10M` (chunked range requests avoid per-connection throttling). yt-dlp's YouTube extractor already sets a 10 MiB chunk size on these formats, so the flag is redundant but harmless; expect no extra speed from it.
-   - Direct single-file HTTP(S) media on other sites that support range requests: `aria2c` with `-x 8 -s 8 -k 1M` (multi-connection). Select it as `--downloader libaria2c.so`: the library only adds aria2c's CA certificate and progress options when that exact name is in the command. Never use aria2c for YouTube.
+   - Direct single-file HTTP(S) media on other sites that support range requests: `aria2c` with `-x 8 -s 8 -k 1M` (multi-connection). **Not wired yet** (Phase 2 uses the native downloader for everything); add it with the Phase 3 opt-in setting. Select it as `--downloader libaria2c.so`: the library only adds aria2c's CA certificate and progress options when that exact name is in the command. Never use aria2c for YouTube.
 4. **Parallel video + audio (experimental, Phase 5):** yt-dlp downloads the video and audio streams one after the other. For separate video/audio formats, run two yt-dlp processes in parallel (`-f <videoId>` and `-f <audioId>`, both with `--load-info-json`), then mux with FFmpeg `-c copy`. Keep the normal single-process path as fallback.
    - **Preferred mux (no direct FFmpeg call):** run a third yt-dlp process with `-f <videoId>+<audioId> --load-info-json`. A single-format run does **not** add `.f<id>` to its file name, so the two parallel runs must use `-o "<name>.f%(format_id)s.%(ext)s"` and write into the directory where the merge run looks (its `temp:` path). From the source, yt-dlp should then reuse both files and only merge; not yet run on a device (verify in Phase 5).
    - **Direct FFmpeg (fallback):** the binary is `<nativeLibraryDir>/libffmpeg.so`. It needs `LD_LIBRARY_PATH=<noBackupFilesDir>/youtubedl-android/packages/{python,ffmpeg,aria2c}/usr/lib`, which `YoutubeDL` keeps private, so we'd have to reproduce it ourselves and it may break when the library updates.
 5. **No unnecessary CPU work:**
    - Never re-encode video. Pick compatible pairs so muxing is a stream copy: H.264 + AAC/M4A → MP4, VP9/AV1 + Opus → MKV/WebM.
    - Default audio download = original stream (M4A/Opus), no conversion. MP3 conversion is optional because it re-encodes and is slow on phones.
-6. **Fast finish:** On API 30+ try an instant move (`File.renameTo`) from the work dir into `Download/Ufuq` (same storage volume), then `MediaScannerConnection.scanFile`; only fall back to a full `MediaStore` copy if the move fails. **Not verified on a device; may fail:** AOSP documents that `Android/data` bypasses FUSE while `Download/` goes through it. Our inference (not documented) is that the rename can therefore fail as a cross-mount move (`EXDEV`) even on the same volume. Test on Android 11–15; the `MediaStore` copy is the guaranteed path. Note `File.renameTo` returns `false`, it doesn't throw.
+6. **Fast finish (not implemented; Phase 2 always copies through `MediaStore`):** On API 30+ try an instant move (`File.renameTo`) from the work dir into `Download/Ufuq` (same storage volume), then `MediaScannerConnection.scanFile`; only fall back to a full `MediaStore` copy if the move fails. **Not verified on a device; may fail:** AOSP documents that `Android/data` bypasses FUSE while `Download/` goes through it. Our inference (not documented) is that the rename can therefore fail as a cross-mount move (`EXDEV`) even on the same volume. Test on Android 11–15; the `MediaStore` copy is the guaranteed path. Note `File.renameTo` returns `false`, it doesn't throw.
 7. **Wi-Fi lock (developer decision, 2026-11-30):** on API 29–33 only, hold a `WifiManager.WifiLock` with `WIFI_MODE_FULL_HIGH_PERF` while any download runs, and release it as soon as the queue is idle. Needs the `WAKE_LOCK` permission. Use no Wi-Fi lock on API 34+ unless a device test shows it helps; below API 29, decide after testing.
    - **Platform limit:** `WIFI_MODE_FULL_LOW_LATENCY` works only while the screen is on **and** the app is in the foreground, so it does not help with the screen off. `WIFI_MODE_FULL_HIGH_PERF` covers that case on API 29–33, but from API 34 the system replaces it with low-latency mode. So on Android 14+ expect no screen-off benefit from a Wi-Fi lock. Part of the Android docs still contradicts this, so test it on a device.
 8. **Resilience = speed on unstable connections:**
@@ -264,6 +272,13 @@ Goal: minimum time from link to file, and maximum throughput the connection allo
     - Show current speed smoothed with an exponential moving average (≈2 s window), downloaded / total size, ETA, and the active phase (Extracting, Downloading video, Downloading audio, Merging).
     - Show the same speed + ETA in the progress notification.
     - When aria2c is used and yt-dlp prints no progress, compute speed from the growing file size on disk once per second instead of showing nothing.
+
+### J. Phase 2 Results (2026-12-04)
+- **Passed on a Xiaomi Poco X3 NFC (Android 12, arm64, MIUI):** direct file saved to `Download/Ufuq`; YouTube download that reuses the extraction (no `FETCHING`) and merges video and audio; pause leaves no process and keeps the `.part` file, and resume continues from it; cancel leaves no process or folder; a limit of 1 runs one download while the other waits. The same phone ran all 6 engine tests.
+- **Speed on that phone (one run each, not a benchmark):** YouTube extraction took about 13–15 s with the bundled yt-dlp (no challenge solved) and about 22 s with yt-dlp 2026.11.23 when QuickJS solved the challenge. The phone's connection gave about 240 KB/s, so transfer speed was not measured.
+- **MIUI:** instrumented tests need the app permission "Display pop-up windows while running in the background", or `ActivityScenario` hangs (`MIUILOG- Permission Denied Activity`). Check in Phase 3 whether MIUI also blocks opening the app from a notification.
+- **Not tested yet:** the Android 15 `dataSync` time limit, a refused background foreground-service start, automatic resume after network loss, export on API 24–28, the Wi-Fi lock's effect, and release/R8 builds.
+- **Known limits:** waiting downloads are not served in order; `FAILED` task folders are deleted at the next app start (§6D.3), so a Retry after a restart starts over.
 
 ## 7. UI Design via Google Stitch
 
