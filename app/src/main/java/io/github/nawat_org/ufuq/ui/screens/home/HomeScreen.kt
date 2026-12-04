@@ -52,7 +52,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nawat_org.ufuq.R
 import io.github.nawat_org.ufuq.domain.model.DownloadPhase
@@ -245,9 +245,6 @@ private fun RecentDownloadItem(item: RecentDownload) {
                 modifier = Modifier.size(dimens.listThumbnail).clip(MaterialTheme.shapes.small),
             )
         },
-        headlineContent = {
-            Text(item.task.title.ifBlank { stringResource(R.string.download_untitled) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceXs)) {
                 Text(statusLabel(item.task.status, item.progress))
@@ -261,7 +258,9 @@ private fun RecentDownloadItem(item: RecentDownload) {
                 }
             }
         },
-    )
+    ) {
+        Text(item.task.title.ifBlank { stringResource(R.string.download_untitled) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 private fun readClipboard(context: Context): String? {

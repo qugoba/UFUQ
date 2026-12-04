@@ -41,6 +41,16 @@ release; not to be fixed in other sessions.
 | 2026-11-30 | Wi-Fi lock `HIGH_PERF` on API 29–33 only. |
 | 2026-11-30 | GPL-3.0 `LICENSE` and README added. |
 
+## 2026-12-04 — Phase 3 (Home screen, deprecations)
+- **Deprecated APIs replaced** (Material3 1.5.0, androidx.hilt 1.4.0); signatures checked against the
+  library classes:
+  - `rememberModalBottomSheetState(skipPartiallyExpanded = true)` → `rememberBottomSheetState(initialValue = Hidden, enabledValues = {Hidden, Expanded})`.
+  - `ListItem(headlineContent = …)` → the overload with the headline as the trailing `content` lambda (Home recent list, picker option rows).
+  - `hiltViewModel` moved to `androidx.hilt.lifecycle.viewmodel.compose`; the dependency
+    `hilt-navigation-compose` is replaced by `hilt-lifecycle-viewmodel-compose` (nothing else used it).
+- Unit tests 80/80, Kotlin warnings 0, Lint 0 errors (15 warnings: dependency versions, `OldTargetApi`, unused resources).
+- **Not checked on a device yet:** the new `ListItem` overload may differ slightly in padding or shape.
+
 ## 2026-12 — Before Phase 3
 - **Package renamed** to `io.github.anas.ufuq`, then to `io.github.nawat_org.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions, docs). Builds with an old id stay installed as separate apps until uninstalled.
 - **16 KB alignment check** (`scripts/check_16kb_alignment.py`, 64-bit libraries incl. those inside `lib*.zip.so`): 550 ELF files in the arm64-v8a and x86_64 APKs. Python, QuickJS, aria2c, `libffmpeg.so` itself and 107 of 112 FFmpeg libraries are aligned. **Not aligned (0x1000):** `libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` in `libffmpeg.zip.so`, in both 64-bit ABIs. `libavcodec.so.61` needs `libwebp.so` and `libwebpmux.so`, and `libffmpeg.so` needs `libavcodec`, so FFmpeg as a whole may fail to start on 16 KB devices (merging, thumbnail embedding, metadata). The armeabi-v7a APK is all 4 KB, which doesn't matter: 16 KB devices are 64-bit.

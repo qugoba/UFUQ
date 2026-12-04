@@ -25,9 +25,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,7 +68,12 @@ fun FormatPickerSheet(
     onRetry: () -> Unit,
     onDownload: (formatSelector: String, audioFormat: AudioFormat?) -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // Hidden and Expanded only: the sheet opens fully, never half-way.
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         FormatPickerContent(picker, isEnqueueing, onRetry, onDownload)
     }
 }
@@ -212,9 +218,10 @@ private fun OptionRow(selected: Boolean, onSelect: () -> Unit, title: String, su
     ListItem(
         modifier = Modifier.selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
         leadingContent = { RadioButton(selected = selected, onClick = null) },
-        headlineContent = { Text(title) },
         supportingContent = subtitle?.let { { Text(it) } },
-    )
+    ) {
+        Text(title)
+    }
 }
 
 @Composable
