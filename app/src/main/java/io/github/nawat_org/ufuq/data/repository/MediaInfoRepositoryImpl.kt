@@ -39,6 +39,10 @@ class MediaInfoRepositoryImpl @Inject constructor(
             .addOption("--no-playlist")
             // Reads only the first entry of a playlist link. Playlist selection is Phase 5.
             .addOption("--playlist-items", "1")
+            // --dump-json still runs format selection, which downloads a piece of any format that
+            // YouTube marks for testing (~5 s on a slow connection). The download step tests the
+            // format it actually picks, so skipping the test here loses nothing.
+            .addOption("--no-check-formats")
 
         val response = try {
             engine.execute(request)

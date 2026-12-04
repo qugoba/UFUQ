@@ -34,7 +34,9 @@ designs arrive, replace the tokens in `ui/theme/` and compare each screen with i
 - **Omitted toggles:** "embed thumbnail" (always on for now, per SPEC §6A.2), "save to encrypted
   vault" (Phase 4.5) and "SponsorBlock" (Phase 5). They are left out rather than shown disabled.
 - **Video list:** one option per height; H.264 is preferred so video and audio merge into MP4
-  without re-encoding (SPEC §6I.5). The frame rate is shown only above 30 fps.
+  without re-encoding (SPEC §6I.5). The frame rate is shown only above 30 fps. The size shown is
+  that of the exact formats downloaded; "about" marks an estimate (from bitrate × duration when the
+  site reports no size, as for HLS).
 - **Audio list:** "Original audio" first (no conversion), then MP3, M4A, Opus and FLAC conversions
   with a note that converting is slower. Sizes of conversions aren't known in advance.
 - **Thumbnails:** a small built-in loader (http(s) only, 3 MB limit, 8 MB memory cache) instead of

@@ -27,32 +27,55 @@ data class DownloadOptions(val video: List<VideoOption>, val audio: List<AudioOp
  *
  * One video option per height, highest first. H.264 is preferred because it merges with AAC/M4A
  * into an MP4 by stream copy, without re-encoding, and plays everywhere (SPEC §6I.5); VP9 and AV1
- * are used for heights without H.264. Each selector falls back to a single combined file.
+ * are used for heights without H.264.
+ *
+ * Each selector names the chosen format ids first, so the size shown is the size downloaded. Within
+ * a codec, the highest frame rate wins, then direct files over HLS (HLS streams have no size and
+ * download in many small pieces), then the higher bitrate. The generic fallbacks always keep video.
  */
 object DownloadOptionsBuilder {
 
     fun build(info: MediaInfo): DownloadOptions {
-        val bestAudio = info.formats
-            .filter { it.kind == StreamKind.AUDIO_ONLY }
-            .maxByOrNull { it.bitrateKbps ?: 0.0 }
-        return DownloadOptions(videoOptions(info, bestAudio), audioOptions(info, bestAudio))
+        val audioOnly = info.formats.filter { it.kind == StreamKind.AUDIO_ONLY }
+        val bestAudio = bestAudio(audioOnly)
+        return DownloadOptions(videoOptions(info, audioOnly, bestAudio), audioOptions(info, bestAudio))
     }
 
-    private fun videoOptions(info: MediaInfo, bestAudio: FormatItem?): List<VideoOption> {
+    private fun videoOptions(info: MediaInfo, audioOnly: List<FormatItem>, bestAudio: FormatItem?): List<VideoOption> {
         val video = info.formats.filter { it.kind != StreamKind.AUDIO_ONLY && (it.height ?: 0) > 0 }
+        val duration = info.durationSeconds
         return video.groupBy { it.height!! }
             .map { (height, formats) ->
-                val chosen = formats.minWith(compareBy<FormatItem>({ codecRank(it.videoCodec) }, { -(it.bitrateKbps ?: 0.0) }))
-                val needsAudio = chosen.kind == StreamKind.VIDEO_ONLY
-                val audioSize = if (needsAudio) bestAudio?.sizeBytes else 0L
-                val size = chosen.sizeBytes?.let { video -> audioSize?.let { video + it } }
+                val chosen = formats.minWith(
+                    compareBy<FormatItem>(
+                        { codecRank(it.videoCodec) },
+                        { -(it.fps ?: 0.0) },
+                        { protocolRank(it.protocol) },
+                        { -(it.bitrateKbps ?: 0.0) },
+                    ),
+                )
+                val family = codecFamilyPrefix(chosen.videoCodec)
+                // H.264 pairs with M4A so the merge is a stream copy into MP4.
+                val audio = when {
+                    chosen.kind != StreamKind.VIDEO_ONLY -> null
+                    family == "avc1" -> bestAudio(audioOnly.filter(::isM4a)) ?: bestAudio
+                    else -> bestAudio
+                }
+                val videoSize = sizeOf(chosen, duration)
+                val audioSize = audio?.let { sizeOf(it, duration) }
+                val size = when {
+                    chosen.kind != StreamKind.VIDEO_ONLY -> videoSize?.first
+                    audioSize == null -> null
+                    else -> videoSize?.let { it.first + audioSize.first }
+                }
+                val estimated = videoSize?.second == true || audioSize?.second == true
                 VideoOption(
                     height = height,
                     fps = chosen.fps?.toInt()?.takeIf { it > 0 },
                     codec = codecName(chosen.videoCodec),
                     sizeBytes = size,
-                    isSizeEstimated = chosen.isSizeEstimated || (needsAudio && bestAudio?.isSizeEstimated == true),
-                    formatSelector = videoSelector(height, chosen.videoCodec),
+                    isSizeEstimated = size != null && estimated,
+                    formatSelector = videoSelector(height, family, chosen, audio),
                 )
             }
             .sortedByDescending { it.height }
@@ -61,21 +84,71 @@ object DownloadOptionsBuilder {
     private fun audioOptions(info: MediaInfo, bestAudio: FormatItem?): List<AudioOption> {
         val hasAudio = bestAudio != null || info.formats.any { it.kind == StreamKind.COMBINED }
         if (!hasAudio) return emptyList()
-        val original = AudioOption(null, bestAudio?.bitrateKbps, bestAudio?.sizeBytes, ORIGINAL_AUDIO)
+        // The same stream whose bitrate and size are shown, then yt-dlp's own choice.
+        val originalSelector = bestAudio?.formatId?.takeIf(::isSafeId)?.let { "$it/$ORIGINAL_AUDIO" } ?: ORIGINAL_AUDIO
+        val original = AudioOption(
+            convertTo = null,
+            bitrateKbps = bestAudio?.bitrateKbps,
+            sizeBytes = bestAudio?.let { sizeOf(it, info.durationSeconds)?.first },
+            formatSelector = originalSelector,
+        )
         val conversions = listOf(AudioFormat.MP3, AudioFormat.M4A, AudioFormat.OPUS, AudioFormat.FLAC)
             .map { AudioOption(it, null, null, ORIGINAL_AUDIO) }
         return listOf(original) + conversions
     }
 
-    // yt-dlp picks the best audio and the best video within the chosen height and codec family.
-    private fun videoSelector(height: Int, codec: String?): String {
-        val family = codecFamilyPrefix(codec)
+    /**
+     * The chosen ids first, then generic choices for when an id is unavailable. In yt-dlp `+` binds
+     * tighter than `/`, so every alternative is complete: none of them falls back to audio alone.
+     */
+    private fun videoSelector(height: Int, family: String?, chosen: FormatItem, audio: FormatItem?): String {
+        val exact = when {
+            !isSafeId(chosen.formatId) -> null
+            chosen.kind != StreamKind.VIDEO_ONLY -> chosen.formatId
+            audio != null && isSafeId(audio.formatId) -> "${chosen.formatId}+${audio.formatId}"
+            else -> null
+        }
         val video = if (family != null) "bv*[height=$height][vcodec^=$family]" else "bv*[height=$height]"
-        val audio = if (family == "avc1") "ba[ext=m4a]/ba" else "ba"
-        return "$video+$audio/b[height=$height]/b[height<=$height]"
+        val generic = buildList {
+            if (family == "avc1") add("$video+ba[ext=m4a]")
+            add("$video+ba")
+            add("b[height=$height]")
+            add("b[height<=$height]")
+        }
+        return (listOfNotNull(exact) + generic).joinToString("/")
     }
 
     private const val ORIGINAL_AUDIO = "ba/b"
+
+    // Format ids go into the selector as they are; ids with selector syntax in them are skipped.
+    private val SAFE_ID = Regex("[A-Za-z0-9_.-]+")
+
+    private fun isSafeId(id: String) = SAFE_ID.matches(id)
+
+    /** Best audio by bitrate. Dynamic-range-compressed ("-drc") copies only when nothing else exists. */
+    private fun bestAudio(formats: List<FormatItem>): FormatItem? =
+        formats.maxWithOrNull(compareBy({ !it.formatId.endsWith("-drc") }, { it.bitrateKbps ?: 0.0 }))
+
+    private fun isM4a(format: FormatItem) =
+        format.extension == "m4a" || format.audioCodec?.lowercase()?.startsWith("mp4a") == true
+
+    /**
+     * The size and whether it is an estimate. HLS streams usually report no size; then it is
+     * estimated from the bitrate and the duration.
+     */
+    private fun sizeOf(format: FormatItem, durationSeconds: Double?): Pair<Long, Boolean>? {
+        format.sizeBytes?.let { return it to format.isSizeEstimated }
+        val kbps = format.bitrateKbps?.takeIf { it > 0 } ?: return null
+        val seconds = durationSeconds?.takeIf { it > 0 } ?: return null
+        return (kbps * 1000 / 8 * seconds).toLong() to true
+    }
+
+    private fun protocolRank(protocol: String?): Int = when {
+        protocol == null -> 1
+        protocol == "https" || protocol == "http" -> 0
+        protocol.startsWith("m3u8") -> 2
+        else -> 1
+    }
 
     private fun codecRank(codec: String?): Int = when (codecFamilyPrefix(codec)) {
         "avc1" -> 0

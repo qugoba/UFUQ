@@ -51,6 +51,25 @@ release; not to be fixed in other sessions.
 - Unit tests 80/80, Kotlin warnings 0, Lint 0 errors (15 warnings: dependency versions, `OldTargetApi`, unused resources).
 - **Not checked on a device yet:** the new `ListItem` overload may differ slightly in padding or shape.
 
+### First Home test on the phone (Poco X3, Wi-Fi 5 GHz, RSSI -74)
+- **Slow extraction: mostly the connection.** A YouTube extraction took 71–79 s. The phone measured
+  26 KB/s to youtube.com at the time (the PC on the same link: 600 KB/s). Breakdown: webpage 12 s,
+  player JS (~2.7 MB, `tv` variant) 28 s, QuickJS challenge 11 s, format test 5 s. yt-dlp wrote
+  nothing to `ytdlp-cache` in this flow, so the player JS is downloaded on every extraction.
+- **Fixed: format test during extraction.** `--dump-json` still selects a format and downloaded a
+  piece of format 616 to test it; extraction now passes `--no-check-formats`.
+- **Fixed: no size in the picker.** Per height the picker took the highest bitrate, which on YouTube
+  is an HLS stream without a size (e.g. 232 at 720p), while yt-dlp downloads the direct file (136).
+  The picker now prefers frame rate, then direct files over HLS, then bitrate, and estimates a
+  missing size from bitrate × duration.
+- **Fixed: audio-only fallback.** `…+ba[ext=m4a]/ba/b[height=720]…` fell back to audio alone,
+  because `+` binds tighter than `/`. Selectors now start with the shown format ids (`136+140`) and
+  every fallback keeps video. Checked offline with the real info JSON on the phone (yt-dlp
+  2026.11.23): `136+140`, fallback without those ids → `136+140`, original audio → `140`.
+- **"Stuck" download:** not stuck; 1.3 MB of an ~82 MB 720p download in 2.5 min at that speed,
+  then cancelled. Whether the progress showed on screen is still to be checked.
+- Unit tests 88/88, Lint 0 errors.
+
 ## 2026-12 — Before Phase 3
 - **Package renamed** to `io.github.anas.ufuq`, then to `io.github.nawat_org.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions, docs). Builds with an old id stay installed as separate apps until uninstalled.
 - **16 KB alignment check** (`scripts/check_16kb_alignment.py`, 64-bit libraries incl. those inside `lib*.zip.so`): 550 ELF files in the arm64-v8a and x86_64 APKs. Python, QuickJS, aria2c, `libffmpeg.so` itself and 107 of 112 FFmpeg libraries are aligned. **Not aligned (0x1000):** `libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` in `libffmpeg.zip.so`, in both 64-bit ABIs. `libavcodec.so.61` needs `libwebp.so` and `libwebpmux.so`, and `libffmpeg.so` needs `libavcodec`, so FFmpeg as a whole may fail to start on 16 KB devices (merging, thumbnail embedding, metadata). The armeabi-v7a APK is all 4 KB, which doesn't matter: 16 KB devices are 64-bit.
