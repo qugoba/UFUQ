@@ -9,13 +9,22 @@ import io.github.nawat_org.ufuq.R
 import io.github.nawat_org.ufuq.domain.model.DownloadPhase
 import io.github.nawat_org.ufuq.domain.model.DownloadProgress
 import io.github.nawat_org.ufuq.domain.model.DownloadStatus
+import java.text.NumberFormat
 
-/** One line describing a task: its phase while running, with size, speed and time left. */
+/**
+ * One line describing a task: its phase while running, with percent, size, speed and time left;
+ * otherwise its status, plus the file size once completed.
+ */
 @Composable
-fun statusLabel(status: DownloadStatus, progress: DownloadProgress?): String {
+fun statusLabel(status: DownloadStatus, progress: DownloadProgress?, sizeBytes: Long? = null): String {
     val context = LocalContext.current
-    if (progress == null || status !in DownloadStatus.RUNNABLE) return stringResource(statusRes(status))
+    if (progress == null || status !in DownloadStatus.RUNNABLE) {
+        val label = stringResource(statusRes(status))
+        return if (status == DownloadStatus.COMPLETED && sizeBytes != null) "$label · ${size(context, sizeBytes)}" else label
+    }
     val parts = mutableListOf(stringResource(phaseRes(progress.phase)))
+    // Locale-aware: Arabic gets its own digits and percent sign.
+    progress.fraction?.let { parts += NumberFormat.getPercentInstance().format(it.toDouble()) }
     progress.downloadedBytes?.let { downloaded ->
         val total = progress.totalBytes
         parts += if (total != null) {

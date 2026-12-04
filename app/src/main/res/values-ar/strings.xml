@@ -35,7 +35,7 @@
     <string name="coming_soon">شاشة %1$s قادمة في الخطوات التالية.</string>
 
     <!-- Home -->
-    <string name="url_label">رابط فيديو أو صوت</string>
+    <string name="url_label">الصق رابط فيديو</string>
     <string name="action_paste">لصق</string>
     <string name="action_clear">مسح</string>
     <string name="action_fetch">جلب</string>
@@ -69,7 +69,7 @@
     <string name="picker_convert_note">التحويل يعيد ترميز الصوت، وهو أبطأ.</string>
     <string name="picker_size_about">حوالي %1$s</string>
     <string name="picker_height">%1$dp</string>
-    <string name="picker_fps">%1$d إطار/ث</string>
+    <string name="picker_height_fps">%1$dp%2$d</string>
     <string name="picker_kbps">%1$d ك.ب/ث</string>
     <string name="thumbnail">صورة مصغّرة</string>
 </resources>

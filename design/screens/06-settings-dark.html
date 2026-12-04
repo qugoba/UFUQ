@@ -1,0 +1,358 @@
+<!DOCTYPE html><html lang="en" dir="ltr" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ufuq — Settings (Dark)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'dusk-orange': '#E8743B',
+        'light-primary': '#A3420E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFDBCB',
+        'light-on-primary-container': '#3A1200',
+        'light-secondary': '#77584B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBCD',
+        'light-on-secondary-container': '#2C160C',
+        'light-tertiary': '#715D25',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFE39E',
+        'light-on-tertiary-container': '#241A00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FFF8F5',
+        'light-on-background': '#231915',
+        'light-surface': '#FFF8F5',
+        'light-surface-dim': '#EDD5CC',
+        'light-surface-bright': '#FFF8F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF1EC',
+        'light-surface-container': '#FEEAE2',
+        'light-surface-container-high': '#F9E4DC',
+        'light-surface-container-highest': '#F6DED5',
+        'light-on-surface': '#231915',
+        'light-surface-variant': '#F6DED5',
+        'light-on-surface-variant': '#53433D',
+        'light-outline': '#85736C',
+        'light-outline-variant': '#D8C2B9',
+        'light-inverse-surface': '#382E2A',
+        'light-inverse-on-surface': '#FFEDE7',
+        'light-inverse-primary': '#FFB691',
+        'dark-primary': '#FFB691',
+        'dark-on-primary': '#5B2100',
+        'dark-primary-container': '#7E3000',
+        'dark-on-primary-container': '#FFDBCB',
+        'dark-secondary': '#E6BEAD',
+        'dark-on-secondary': '#442A1F',
+        'dark-secondary-container': '#5D4034',
+        'dark-on-secondary-container': '#FFDBCD',
+        'dark-tertiary': '#DEC482',
+        'dark-on-tertiary': '#3D2E00',
+        'dark-tertiary-container': '#56450F',
+        'dark-on-tertiary-container': '#FCE09B',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1A120E',
+        'dark-on-background': '#F9E1D7',
+        'dark-surface': '#1A120E',
+        'dark-surface-dim': '#1A120E',
+        'dark-surface-bright': '#3D302A',
+        'dark-surface-container-lowest': '#130D0A',
+        'dark-surface-container-low': '#231915',
+        'dark-surface-container': '#281D18',
+        'dark-surface-container-high': '#332722',
+        'dark-surface-container-highest': '#3E312B',
+        'dark-on-surface': '#F9E1D7',
+        'dark-surface-variant': '#53433D',
+        'dark-on-surface-variant': '#D8C2B9',
+        'dark-outline': '#A08D85',
+        'dark-outline-variant': '#53433D',
+        'dark-inverse-surface': '#F9E1D7',
+        'dark-inverse-on-surface': '#382E2A',
+        'dark-inverse-primary': '#A3420E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+        'touch-target': '48px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-sm': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'display-sm-mobile': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface dark:bg-dark-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar with Back Arrow -->
+    <header class="sticky top-0 z-10 bg-light-surface dark:bg-dark-surface px-gutter-xs pt-gutter-md pb-gutter-sm flex items-center gap-gutter-xs border-b border-light-outline-variant/30 dark:border-dark-outline-variant/30">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change">
+        <span class="material-symbols-rounded text-headline-sm" aria-hidden="true">arrow_back</span>
+      </button>
+      <h1 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Settings</h1>
+    </header>
+
+    <!-- Main Grouped Settings List -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-xl">
+
+      <!-- DOWNLOADS Section -->
+      <section aria-labelledby="sec-downloads" class="flex flex-col gap-gutter-sm">
+        <h2 id="sec-downloads" class="px-gutter-xs font-label text-label-md text-light-primary dark:text-dark-primary tracking-wider" data-design-text-token="label-md">DOWNLOADS</h2>
+        <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/40 overflow-hidden">
+          <button type="button" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="flex flex-col">
+              <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Default quality</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">720p</span>
+            </span>
+            <span class="material-symbols-rounded text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="flex flex-col">
+              <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Audio format</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Original</span>
+            </span>
+            <span class="material-symbols-rounded text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <!-- Concurrent downloads 1-3 segmented control -->
+          <div class="min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Concurrent downloads</span>
+            <div role="group" aria-label="Concurrent downloads" class="inline-grid grid-cols-3 rounded-full border border-light-outline dark:border-dark-outline overflow-hidden shrink-0">
+              <button type="button" aria-pressed="false" class="min-w-touch-target min-h-touch-target px-gutter-md font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high tabular-nums" data-design-text-token="label-md">1</button>
+              <button type="button" aria-pressed="true" class="min-w-touch-target min-h-touch-target px-gutter-md bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container border-x border-light-outline dark:border-dark-outline font-label text-label-md tabular-nums" data-design-text-token="label-md">2</button>
+              <button type="button" aria-pressed="false" class="min-w-touch-target min-h-touch-target px-gutter-md font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high tabular-nums" data-design-text-token="label-md">3</button>
+            </div>
+          </div>
+
+          <button type="button" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="flex flex-col">
+              <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Download folder</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Download/Ufuq</span>
+            </span>
+            <span class="material-symbols-rounded text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">folder_open</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ENGINE Section -->
+      <section aria-labelledby="sec-engine" class="flex flex-col gap-gutter-sm">
+        <h2 id="sec-engine" class="px-gutter-xs font-label text-label-md text-light-primary dark:text-dark-primary tracking-wider" data-design-text-token="label-md">ENGINE</h2>
+        <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/40 overflow-hidden">
+          <div class="min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">yt-dlp version</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">2026.11.23</span>
+          </div>
+
+          <button type="button" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="font-body text-body-lg text-light-primary dark:text-dark-primary" data-design-text-token="body-lg">Update engine</span>
+            <span class="material-symbols-rounded text-title-lg text-light-primary dark:text-dark-primary" aria-hidden="true">system_update</span>
+          </button>
+
+          <div class="min-h-touch-target px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Automatic updates</span>
+            <button type="button" role="switch" aria-checked="true" aria-label="Automatic updates" class="min-w-touch-target min-h-touch-target inline-flex items-center justify-end">
+              <span class="w-[52px] h-[32px] rounded-full bg-light-primary dark:bg-dark-primary p-1 flex items-center justify-end">
+                <span class="w-6 h-6 rounded-full bg-light-on-primary dark:bg-dark-on-primary flex items-center justify-center">
+                  <span class="material-symbols-rounded text-body-md text-light-primary dark:text-dark-primary" aria-hidden="true">check</span>
+                </span>
+              </span>
+            </button>
+          </div>
+
+          <div class="min-h-touch-target px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <span class="flex flex-col">
+              <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">aria2c</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Multi-connection acceleration</span>
+            </span>
+            <button type="button" role="switch" aria-checked="false" aria-label="aria2c" class="min-w-touch-target min-h-touch-target inline-flex items-center justify-end">
+              <span class="w-[52px] h-[32px] rounded-full bg-light-surface-container-highest dark:bg-dark-surface-container-highest border-2 border-light-outline dark:border-dark-outline p-1 flex items-center justify-start">
+                <span class="w-4 h-4 rounded-full bg-light-outline dark:bg-dark-outline ml-0.5"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRIVACY Section -->
+      <section aria-labelledby="sec-privacy" class="flex flex-col gap-gutter-sm">
+        <h2 id="sec-privacy" class="px-gutter-xs font-label text-label-md text-light-primary dark:text-dark-primary tracking-wider" data-design-text-token="label-md">PRIVACY</h2>
+        <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/40 overflow-hidden">
+          <div class="min-h-touch-target px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Save history</span>
+            <button type="button" role="switch" aria-checked="true" aria-label="Save history" class="min-w-touch-target min-h-touch-target inline-flex items-center justify-end">
+              <span class="w-[52px] h-[32px] rounded-full bg-light-primary dark:bg-dark-primary p-1 flex items-center justify-end">
+                <span class="w-6 h-6 rounded-full bg-light-on-primary dark:bg-dark-on-primary flex items-center justify-center">
+                  <span class="material-symbols-rounded text-body-md text-light-primary dark:text-dark-primary" aria-hidden="true">check</span>
+                </span>
+              </span>
+            </button>
+          </div>
+
+          <button type="button" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="font-body text-body-lg text-light-error dark:text-dark-error" data-design-text-token="body-lg">Clear history</span>
+            <span class="material-symbols-rounded text-title-lg text-light-error dark:text-dark-error" aria-hidden="true">delete_outline</span>
+          </button>
+
+          <button type="button" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="flex flex-col">
+              <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Vault auto-lock</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Immediately</span>
+            </span>
+            <span class="material-symbols-rounded text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <div class="min-h-touch-target px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Biometric unlock</span>
+            <button type="button" role="switch" aria-checked="true" aria-label="Biometric unlock" class="min-w-touch-target min-h-touch-target inline-flex items-center justify-end">
+              <span class="w-[52px] h-[32px] rounded-full bg-light-primary dark:bg-dark-primary p-1 flex items-center justify-end">
+                <span class="w-6 h-6 rounded-full bg-light-on-primary dark:bg-dark-on-primary flex items-center justify-center">
+                  <span class="material-symbols-rounded text-body-md text-light-primary dark:text-dark-primary" aria-hidden="true">check</span>
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- COOKIES Section -->
+      <section aria-labelledby="sec-cookies" class="flex flex-col gap-gutter-sm">
+        <h2 id="sec-cookies" class="px-gutter-xs font-label text-label-md text-light-primary dark:text-dark-primary tracking-wider" data-design-text-token="label-md">COOKIES</h2>
+        <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low overflow-hidden">
+          <button type="button" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="flex flex-col">
+              <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Cookies</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="body-sm">2 sites</span>
+            </span>
+            <span class="material-symbols-rounded text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- APPEARANCE Section -->
+      <section aria-labelledby="sec-appearance" class="flex flex-col gap-gutter-sm">
+        <h2 id="sec-appearance" class="px-gutter-xs font-label text-label-md text-light-primary dark:text-dark-primary tracking-wider" data-design-text-token="label-md">APPEARANCE</h2>
+        <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/40 overflow-hidden">
+          <button type="button" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="flex flex-col">
+              <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Theme</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">System / Light / Dark</span>
+            </span>
+            <span class="font-label text-label-md text-light-primary dark:text-dark-primary" data-design-text-token="label-md">Dark</span>
+          </button>
+
+          <button type="button" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="flex flex-col">
+              <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Language</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Arabic / English</span>
+            </span>
+            <span class="font-label text-label-md text-light-primary dark:text-dark-primary" data-design-text-token="label-md">English</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ABOUT Section -->
+      <section aria-labelledby="sec-about" class="flex flex-col gap-gutter-sm">
+        <h2 id="sec-about" class="px-gutter-xs font-label text-label-md text-light-primary dark:text-dark-primary tracking-wider" data-design-text-token="label-md">ABOUT</h2>
+        <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low divide-y divide-light-outline-variant/40 dark:divide-dark-outline-variant/40 overflow-hidden">
+          <div class="min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Version</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-sm">0.3.0</span>
+          </div>
+          <div class="min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">License</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">GPL-3.0</span>
+          </div>
+          <a href="#source" class="w-full min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+            <span class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Source code</span>
+            <span class="material-symbols-rounded text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">open_in_new</span>
+          </a>
+          <div class="min-h-touch-target px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">by New Horizons</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+
+</body></html>

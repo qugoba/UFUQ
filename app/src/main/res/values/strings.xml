@@ -35,8 +35,7 @@
     <string name="coming_soon">%1$s is coming in the next steps.</string>
 
     <!-- Home -->
-    <string name="url_label">Video or audio link</string>
-    <string name="url_placeholder" translatable="false">https://…</string>
+    <string name="url_label">Paste a video link</string>
     <string name="action_paste">Paste</string>
     <string name="action_clear">Clear</string>
     <string name="action_fetch">Fetch</string>
@@ -68,9 +67,9 @@
     <string name="picker_original_audio">Original audio (no conversion)</string>
     <string name="picker_convert_to">Convert to %1$s</string>
     <string name="picker_convert_note">Converting re-encodes the audio, which is slower.</string>
-    <string name="picker_size_about">about %1$s</string>
+    <string name="picker_size_about">About %1$s</string>
     <string name="picker_height">%1$dp</string>
-    <string name="picker_fps">%1$d fps</string>
+    <string name="picker_height_fps">%1$dp%2$d</string>
     <string name="picker_kbps">%1$d kbps</string>
     <string name="thumbnail">Thumbnail</string>
 </resources>

@@ -10,15 +10,21 @@ import android.os.Build
 import android.view.textclassifier.TextClassifier
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -29,18 +35,20 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -146,7 +154,7 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) },
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.nav_settings))
@@ -158,108 +166,163 @@ fun HomeScreen(
         // The app's bottom bar already covers the navigation bar inset.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
+        // Layout from design/screens/01-home: 24 dp between sections, 12 dp inside them.
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = dimens.spaceL),
-            verticalArrangement = Arrangement.spacedBy(dimens.spaceM),
+                .padding(horizontal = dimens.spaceL)
+                .padding(top = dimens.spaceM, bottom = dimens.spaceXl),
+            verticalArrangement = Arrangement.spacedBy(dimens.spaceXl),
         ) {
-            OutlinedTextField(
-                value = state.url,
-                onValueChange = onUrlChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.url_label)) },
-                placeholder = { Text(stringResource(R.string.url_placeholder)) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_link), contentDescription = null) },
-                trailingIcon = {
-                    if (state.url.isEmpty()) {
-                        IconButton(onClick = onPaste) {
-                            Icon(painterResource(R.drawable.ic_content_paste), contentDescription = stringResource(R.string.action_paste))
-                        }
-                    } else {
-                        IconButton(onClick = onClear) {
-                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_clear))
-                        }
-                    }
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { if (state.isValidUrl) onFetch() }),
-            )
-
-            if (state.clipboardLink != null) {
-                InputChip(
-                    selected = false,
-                    onClick = onUseClipboardLink,
-                    label = { Text(stringResource(R.string.clipboard_link_found), maxLines = 2) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_link), contentDescription = null, Modifier.size(InputChipDefaults.IconSize)) },
-                    trailingIcon = {
-                        IconButton(onClick = onDismissClipboardLink, modifier = Modifier.size(dimens.minTouchTarget)) {
-                            Icon(
-                                painterResource(R.drawable.ic_close),
-                                contentDescription = stringResource(R.string.action_dismiss),
-                                modifier = Modifier.size(InputChipDefaults.IconSize),
-                            )
-                        }
-                    },
-                    modifier = Modifier.heightIn(min = dimens.minTouchTarget),
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
+                UrlField(state, onUrlChange, onPaste, onClear, onFetch)
+                if (state.clipboardLink != null) {
+                    ClipboardChip(onUseClipboardLink, onDismissClipboardLink)
+                }
+                Button(
+                    onClick = onFetch,
+                    enabled = state.isValidUrl,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = dimens.minTouchTarget),
+                ) {
+                    Text(stringResource(R.string.action_fetch))
+                }
             }
 
-            Button(
-                onClick = onFetch,
-                enabled = state.isValidUrl,
-                modifier = Modifier.fillMaxWidth().heightIn(min = dimens.minTouchTarget),
-            ) {
-                Text(stringResource(R.string.action_fetch))
-            }
-
-            Text(
-                text = stringResource(R.string.recent_downloads),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = dimens.spaceS),
-            )
-            if (recent.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.recent_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                recent.forEach { RecentDownloadItem(it) }
+            Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
+                Text(text = stringResource(R.string.recent_downloads), style = MaterialTheme.typography.titleMedium)
+                if (recent.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.recent_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    recent.forEach { RecentDownloadItem(it) }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun RecentDownloadItem(item: RecentDownload) {
-    val dimens = UfuqTheme.dimens
-    ListItem(
-        leadingContent = {
-            RemoteImage(
-                url = item.task.thumbnailUrl,
-                contentDescription = null,
-                modifier = Modifier.size(dimens.listThumbnail).clip(MaterialTheme.shapes.small),
-            )
-        },
-        supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceXs)) {
-                Text(statusLabel(item.task.status, item.progress))
-                val fraction = item.progress?.fraction
-                if (item.task.status in DownloadStatus.RUNNABLE) {
-                    if (fraction != null) {
-                        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-                    } else {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+private fun UrlField(
+    state: HomeUiState,
+    onUrlChange: (String) -> Unit,
+    onPaste: () -> Unit,
+    onClear: () -> Unit,
+    onFetch: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    OutlinedTextField(
+        value = state.url,
+        onValueChange = onUrlChange,
+        modifier = Modifier.fillMaxWidth(),
+        placeholder = { Text(stringResource(R.string.url_label)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_link), contentDescription = null) },
+        trailingIcon = {
+            Row {
+                IconButton(onClick = onPaste) {
+                    Icon(painterResource(R.drawable.ic_content_paste), contentDescription = stringResource(R.string.action_paste))
+                }
+                if (state.url.isNotEmpty()) {
+                    IconButton(onClick = onClear) {
+                        Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_clear))
                     }
                 }
             }
         },
-    ) {
-        Text(item.task.title.ifBlank { stringResource(R.string.download_untitled) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        singleLine = true,
+        shape = MaterialTheme.shapes.medium,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = colors.surfaceContainerLowest,
+            unfocusedContainerColor = colors.surfaceContainerLowest,
+        ),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { if (state.isValidUrl) onFetch() }),
+    )
+}
+
+@Composable
+private fun ClipboardChip(onUse: () -> Unit, onDismiss: () -> Unit) {
+    val dimens = UfuqTheme.dimens
+    val colors = MaterialTheme.colorScheme
+    InputChip(
+        selected = false,
+        onClick = onUse,
+        label = { Text(stringResource(R.string.clipboard_link_found), maxLines = 2) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_content_paste), contentDescription = null, Modifier.size(InputChipDefaults.IconSize)) },
+        trailingIcon = {
+            IconButton(onClick = onDismiss, modifier = Modifier.size(dimens.minTouchTarget)) {
+                Icon(
+                    painterResource(R.drawable.ic_close),
+                    contentDescription = stringResource(R.string.action_dismiss),
+                    modifier = Modifier.size(InputChipDefaults.IconSize),
+                )
+            }
+        },
+        shape = MaterialTheme.shapes.medium,
+        colors = InputChipDefaults.inputChipColors(
+            containerColor = colors.primaryContainer,
+            labelColor = colors.onPrimaryContainer,
+            leadingIconColor = colors.primary,
+            trailingIconColor = colors.onPrimaryContainer,
+        ),
+        border = InputChipDefaults.inputChipBorder(enabled = true, selected = false, borderColor = colors.outlineVariant),
+        modifier = Modifier.heightIn(min = dimens.minTouchTarget),
+    )
+}
+
+/** A card per download (design/screens/01-home): thumbnail, title, status line, progress. */
+@Composable
+private fun RecentDownloadItem(item: RecentDownload) {
+    val dimens = UfuqTheme.dimens
+    val colors = MaterialTheme.colorScheme
+    val status = item.task.status
+    Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(dimens.spaceM),
+            horizontalArrangement = Arrangement.spacedBy(dimens.spaceM),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RemoteImage(
+                url = item.task.thumbnailUrl,
+                contentDescription = null,
+                modifier = Modifier
+                    .width(dimens.listThumbnailWidth)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(dimens.thumbnailCorner))
+                    .background(colors.surfaceContainerHigh),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.spaceXs)) {
+                Text(
+                    item.task.title.ifBlank { stringResource(R.string.download_untitled) },
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    statusLabel(status, item.progress, item.task.sizeBytes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = when (status) {
+                        DownloadStatus.FAILED -> colors.error
+                        in DownloadStatus.RUNNABLE -> colors.primary
+                        else -> colors.onSurfaceVariant
+                    },
+                )
+                if (status in DownloadStatus.RUNNABLE) {
+                    val fraction = item.progress?.fraction
+                    val barModifier = Modifier.fillMaxWidth().height(dimens.progressHeight)
+                    // Primary, not dusk orange: #E8743B on the track is below 3:1 (design/NOTES.md).
+                    if (fraction != null) {
+                        LinearProgressIndicator(progress = { fraction }, modifier = barModifier, trackColor = colors.surfaceContainerHighest)
+                    } else {
+                        LinearProgressIndicator(modifier = barModifier, trackColor = colors.surfaceContainerHighest)
+                    }
+                }
+            }
+        }
     }
 }
 

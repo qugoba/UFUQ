@@ -70,6 +70,15 @@ release; not to be fixed in other sessions.
   then cancelled. Whether the progress showed on screen is still to be checked.
 - Unit tests 88/88, Lint 0 errors.
 
+### Stitch design applied (Phase 0 done)
+- Designed in Stitch through the browser (no MCP); the developer exported the project.
+  `design/DESIGN.md` and `design/screens/` (29 HTML files) are in the repo.
+- Theme: Stitch's full light/dark schemes, semibold titles, tabular figures. Home and the format
+  picker restyled to match (cards, quality rows, loading placeholders, error card). The status line
+  now shows the percent while running and the size once completed.
+- Deviations (system font, progress in primary for contrast, clipboard chip dismiss) are in
+  `design/NOTES.md`.
+
 ## 2026-12 — Before Phase 3
 - **Package renamed** to `io.github.anas.ufuq`, then to `io.github.nawat_org.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions, docs). Builds with an old id stay installed as separate apps until uninstalled.
 - **16 KB alignment check** (`scripts/check_16kb_alignment.py`, 64-bit libraries incl. those inside `lib*.zip.so`): 550 ELF files in the arm64-v8a and x86_64 APKs. Python, QuickJS, aria2c, `libffmpeg.so` itself and 107 of 112 FFmpeg libraries are aligned. **Not aligned (0x1000):** `libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` in `libffmpeg.zip.so`, in both 64-bit ABIs. `libavcodec.so.61` needs `libwebp.so` and `libwebpmux.so`, and `libffmpeg.so` needs `libavcodec`, so FFmpeg as a whole may fail to start on 16 KB devices (merging, thumbnail embedding, metadata). The armeabi-v7a APK is all 4 KB, which doesn't matter: 16 KB devices are 64-bit.

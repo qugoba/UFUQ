@@ -8,6 +8,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -23,12 +25,16 @@ data class Dimens(
     val minTouchTarget: Dp = 48.dp,
     val thumbnailWidth: Dp = 128.dp,
     val thumbnailHeight: Dp = 72.dp,
-    val listThumbnail: Dp = 56.dp,
+    /** 16:9 thumbnail in list cards (Stitch: w-28). */
+    val listThumbnailWidth: Dp = 112.dp,
+    /** Thumbnails inside 16 dp cards use 12 dp so the corners stay concentric (DESIGN.md, Shapes). */
+    val thumbnailCorner: Dp = 12.dp,
+    val progressHeight: Dp = 4.dp,
 )
 
 val LocalDimens = staticCompositionLocalOf { Dimens() }
 
-// Rounded cards of 16 dp (DESIGN_BRIEF §7B).
+// DESIGN.md "rounded": sm 8, md 12, lg 16 (cards), xl 24. Buttons and chips are pills by default.
 private val UfuqShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(8.dp),
@@ -37,8 +43,28 @@ private val UfuqShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-// Material 3's type scale in the system font, which renders Arabic with the system's Noto fonts.
-private val UfuqTypography = Typography()
+// DESIGN.md type scale: Material 3 sizes with semibold (600) titles, headlines and labels, and
+// tabular figures in body and label text so live percentages and speeds don't jitter. The font
+// stays the system font (Roboto, and Noto for Arabic) instead of IBM Plex Sans Arabic; see
+// design/NOTES.md.
+private val UfuqTypography = Typography().run {
+    fun TextStyle.semibold() = copy(fontWeight = FontWeight.SemiBold)
+    fun TextStyle.tabular() = copy(fontFeatureSettings = "tnum")
+    copy(
+        displaySmall = displaySmall.semibold(),
+        headlineMedium = headlineMedium.semibold(),
+        headlineSmall = headlineSmall.semibold(),
+        titleLarge = titleLarge.semibold(),
+        titleMedium = titleMedium.semibold(),
+        titleSmall = titleSmall.semibold(),
+        bodyLarge = bodyLarge.tabular(),
+        bodyMedium = bodyMedium.tabular(),
+        bodySmall = bodySmall.tabular(),
+        labelLarge = labelLarge.semibold().tabular(),
+        labelMedium = labelMedium.semibold().tabular(),
+        labelSmall = labelSmall.tabular(),
+    )
+}
 
 /**
  * The brand scheme is the default. Dynamic Color is an opt-in setting (default off) so the brand

@@ -1,0 +1,280 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ufuq — Share Sheet Overlay</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'dusk-orange': '#E8743B',
+        'light-primary': '#A3420E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFDBCB',
+        'light-on-primary-container': '#3A1200',
+        'light-secondary': '#77584B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBCD',
+        'light-on-secondary-container': '#2C160C',
+        'light-tertiary': '#715D25',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFE39E',
+        'light-on-tertiary-container': '#241A00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FFF8F5',
+        'light-on-background': '#231915',
+        'light-surface': '#FFF8F5',
+        'light-surface-dim': '#EDD5CC',
+        'light-surface-bright': '#FFF8F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF1EC',
+        'light-surface-container': '#FEEAE2',
+        'light-surface-container-high': '#F9E4DC',
+        'light-surface-container-highest': '#F6DED5',
+        'light-on-surface': '#231915',
+        'light-surface-variant': '#F6DED5',
+        'light-on-surface-variant': '#53433D',
+        'light-outline': '#85736C',
+        'light-outline-variant': '#D8C2B9',
+        'light-inverse-surface': '#382E2A',
+        'light-inverse-on-surface': '#FFEDE7',
+        'light-inverse-primary': '#FFB691',
+        'dark-primary': '#FFB691',
+        'dark-on-primary': '#5B2100',
+        'dark-primary-container': '#7E3000',
+        'dark-on-primary-container': '#FFDBCB',
+        'dark-secondary': '#E6BEAD',
+        'dark-on-secondary': '#442A1F',
+        'dark-secondary-container': '#5D4034',
+        'dark-on-secondary-container': '#FFDBCD',
+        'dark-tertiary': '#DEC482',
+        'dark-on-tertiary': '#3D2E00',
+        'dark-tertiary-container': '#56450F',
+        'dark-on-tertiary-container': '#FCE09B',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1A120E',
+        'dark-on-background': '#F9E1D7',
+        'dark-surface': '#1A120E',
+        'dark-surface-dim': '#1A120E',
+        'dark-surface-bright': '#3D302A',
+        'dark-surface-container-lowest': '#130D0A',
+        'dark-surface-container-low': '#231915',
+        'dark-surface-container': '#281D18',
+        'dark-surface-container-high': '#332722',
+        'dark-surface-container-highest': '#3E312B',
+        'dark-on-surface': '#F9E1D7',
+        'dark-surface-variant': '#53433D',
+        'dark-on-surface-variant': '#D8C2B9',
+        'dark-outline': '#A08D85',
+        'dark-outline-variant': '#53433D',
+        'dark-inverse-surface': '#F9E1D7',
+        'dark-inverse-on-surface': '#382E2A',
+        'dark-inverse-primary': '#A3420E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+        'touch-target': '48px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-sm': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'display-sm-mobile': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto bg-light-surface-dim flex flex-col justify-between overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Dimmed, Blurred Generic Video App Behind -->
+    <div aria-hidden="true" class="pointer-events-none select-none flex-1 flex flex-col blur-sm">
+      <!-- Generic Player Frame -->
+      <div class="relative w-full aspect-video bg-light-inverse-surface">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPF3RYi34nViDMs3WOpK-q6PRpNDz2H6wrR4fQvqiFWiq1a6oOXSmBPpTQhrRzM5MX7yuy524IUKBlmIDHw0HZkVMD8SU2FYzBgEhdEIXkY4BQjVIG0iENDCauQ_zPiClikXWfkwj5tH2bzDduQXUSHGvOO1WndKiwMWzc39DBfM06deXftxTfLoSi9k4Fe-TaQ9AWgZO-Ht_9ZEm6-lL3Q8Pg-i5SbEiemDMvun9zIorqslPdoQQB8anKx_1xuSJu" alt class="w-full h-full object-cover opacity-80">
+        <div class="absolute inset-0 flex items-center justify-center">
+          <span class="w-12 h-12 rounded-full bg-light-surface/80 flex items-center justify-center text-light-on-surface">
+            <span class="material-symbols-rounded text-headline-sm">play_arrow</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Generic Video Details -->
+      <div class="p-gutter-lg flex flex-col gap-gutter-md bg-light-surface flex-1">
+        <div class="flex flex-col gap-gutter-xs">
+          <p class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Inside the Solar Desalination Plants Transforming Coastal Cities</p>
+          <p class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">48K views · 2 days ago</p>
+        </div>
+        <div class="flex items-center gap-gutter-md">
+          <span class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Like</span>
+          <span class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Share</span>
+          <span class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Save</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrim + Compact Share Sheet Overlay -->
+    <div class="fixed inset-0 z-20 flex items-end justify-center bg-light-on-surface/45">
+      <section role="dialog" aria-modal="true" aria-labelledby="share-sheet-title" class="w-full max-w-md rounded-t-xl bg-light-surface-container-low text-light-on-surface px-page-margin pt-gutter-md pb-gutter-lg flex flex-col gap-gutter-md">
+        <!-- Drag Handle -->
+        <div class="flex justify-center pt-gutter-xs">
+          <div class="w-8 h-1 rounded-full bg-light-outline-variant"></div>
+        </div>
+
+        <!-- Compact App Header: Ufuq Logo + Name -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-gutter-sm">
+            <!-- Ufuq Brand Mark: Orange rounded square with dark chevron/bird over pale half sun -->
+            <div class="w-7 h-7 rounded-sm bg-dusk-orange flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg viewBox="0 0 28 28" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Pale half sun -->
+                <path d="M7 19C7 15.134 10.134 12 14 12C17.866 12 21 15.134 21 19H7Z" class="fill-light-primary-container"></path>
+                <!-- Dark bird / chevron -->
+                <path d="M8.5 11.5L14 15.5L19.5 11.5" class="stroke-light-on-primary-container" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </div>
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Ufuq</span>
+          </div>
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Quick download</span>
+        </div>
+
+        <!-- Media Header Row -->
+        <div class="flex items-start gap-gutter-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPF3RYi34nViDMs3WOpK-q6PRpNDz2H6wrR4fQvqiFWiq1a6oOXSmBPpTQhrRzM5MX7yuy524IUKBlmIDHw0HZkVMD8SU2FYzBgEhdEIXkY4BQjVIG0iENDCauQ_zPiClikXWfkwj5tH2bzDduQXUSHGvOO1WndKiwMWzc39DBfM06deXftxTfLoSi9k4Fe-TaQ9AWgZO-Ht_9ZEm6-lL3Q8Pg-i5SbEiemDMvun9zIorqslPdoQQB8anKx_1xuSJu" alt="Video thumbnail" class="w-24 aspect-video rounded-md object-cover shrink-0 bg-light-surface-container-high">
+          <div class="min-w-0 flex-1 flex flex-col gap-gutter-xs">
+            <h1 id="share-sheet-title" class="font-title text-title-sm text-light-on-surface line-clamp-2 text-pretty" data-design-text-token="title-sm">Inside the Solar Desalination Plants Transforming Coastal Cities</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Al Jazeera · 15:36</p>
+          </div>
+        </div>
+
+        <!-- Compact Segmented Button: Video | Audio -->
+        <div role="group" aria-label="Media type" class="grid grid-cols-2 rounded-full border border-light-outline overflow-hidden min-h-touch-target">
+          <button type="button" aria-pressed="true" class="min-h-touch-target px-gutter-lg flex items-center justify-center gap-gutter-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg">
+            <span class="material-symbols-rounded text-title-md" aria-hidden="true">check</span>
+            <span data-design-text-token="label-lg">Video</span>
+          </button>
+          <button type="button" aria-pressed="false" class="min-h-touch-target px-gutter-lg flex items-center justify-center gap-gutter-sm bg-transparent text-light-on-surface border-l border-light-outline font-label text-label-lg">
+            <span data-design-text-token="label-lg">Audio</span>
+          </button>
+        </div>
+
+        <!-- Compact 3 Quality Rows -->
+        <div role="radiogroup" aria-label="Video quality" class="flex flex-col gap-gutter-xs">
+          <button type="button" role="radio" aria-checked="false" class="w-full min-h-touch-target px-gutter-md py-gutter-xs rounded-lg flex items-center gap-gutter-md text-left hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="w-5 h-5 rounded-full border-2 border-light-on-surface-variant flex items-center justify-center shrink-0"></span>
+            <span class="flex-1 flex items-center justify-between gap-gutter-sm">
+              <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">1080p60 · H.264</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">About 210 MB</span>
+            </span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="true" class="w-full min-h-touch-target px-gutter-md py-gutter-xs rounded-lg bg-light-primary-container/50 flex items-center gap-gutter-md text-left">
+            <span class="w-5 h-5 rounded-full border-2 border-light-primary flex items-center justify-center shrink-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-light-primary"></span>
+            </span>
+            <span class="flex-1 flex items-center justify-between gap-gutter-sm">
+              <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">720p · H.264</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">82 MB</span>
+            </span>
+          </button>
+
+          <button type="button" role="radio" aria-checked="false" class="w-full min-h-touch-target px-gutter-md py-gutter-xs rounded-lg flex items-center gap-gutter-md text-left hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="w-5 h-5 rounded-full border-2 border-light-on-surface-variant flex items-center justify-center shrink-0"></span>
+            <span class="flex-1 flex items-center justify-between gap-gutter-sm">
+              <span class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">480p · H.264</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">About 48 MB</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Actions: Primary Download + Text Open app -->
+        <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-touch-target px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+            <span class="material-symbols-rounded text-title-lg" aria-hidden="true">download</span>
+            <span data-design-text-token="label-lg">Download</span>
+          </button>
+          <button type="button" class="w-full inline-flex items-center justify-center min-h-touch-target px-gutter-xl rounded-full text-light-primary font-label text-label-lg hover:bg-light-surface-container-high transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Open app</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+
+</body></html>

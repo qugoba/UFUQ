@@ -15,13 +15,13 @@ Each phase starts only after the developer approves it.
 `main` contains everything up to `phase-3-prep`; Phase 3 work happens on `phase-3`. Remote: `github.com/qugoba/UFUQ` (public).
 
 ## Phases
-- **Phase 0 — UI Design in Stitch** (can run in parallel): create the Stitch project, generate all screens in DESIGN_BRIEF §7C (light, dark, RTL), export `DESIGN.md` and screenshots into `/design`, get the developer's approval. *Not started.*
+- **Phase 0 — UI Design in Stitch** (can run in parallel): create the Stitch project, generate all screens in DESIGN_BRIEF §7C (light, dark, RTL), export `DESIGN.md` and screenshots into `/design`, get the developer's approval. *Done (2026-12-04): Stitch project "Ufuq", exported as HTML to `design/screens/`.*
 - **Phase 1 — Foundation, Packaging & Engine Verification.** *Done.*
 - **Phase 2 — Persistence, Concurrency & Worker.** *Done.* Open: Android 15 time-limit test, network-loss resume test, API 24–28 export test.
 - **Phase 3 — Core Compose UI.** In this order:
   1. *Done (data layer: `ExtractionCache`, `PrefetchMediaInfoUseCase`).* **Extraction the moment a URL arrives** (SPEC §6I.2): paste, clipboard detection and later share intents start extraction immediately and cache it per URL, because extraction takes 13–22 s on a real phone. The format picker opens at once with a loading state.
-  2. Theme from `design/DESIGN.md` (DESIGN_BRIEF §7E), or brand-color defaults if Phase 0 isn't done (decision needed).
-  3. Home (URL input, clipboard detection, format picker sheet), Queue (in-memory progress), History (open/share), Settings (defaults, concurrency, `aria2c` opt-in with the §6I.3 wiring, engine update button and automatic-update switch, notification permission request).
+  2. *Done.* Theme from `design/DESIGN.md` (DESIGN_BRIEF §7E).
+  3. *Home and format picker done (Stitch design applied).* Home (URL input, clipboard detection, format picker sheet), Queue (in-memory progress), History (open/share), Settings (defaults, concurrency, `aria2c` opt-in with the §6I.3 wiring, engine update button and automatic-update switch, notification permission request).
   4. Check whether MIUI blocks opening the app from a notification.
 - **Phase 4 — Share Interceptor:** a transparent `ShareActivity` for `ACTION_SEND` (`text/plain`) that opens the format picker over the other app and enqueues in the background.
 - **Phase 4.5 — Privacy:** history toggle (SPEC §6G) and encrypted vault (§6H): key management, unlock/auto-lock, `FLAG_SECURE`, download-to-vault with generic Room rows, move-in/export, Media3 encrypted playback, crypto tests.

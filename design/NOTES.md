@@ -2,18 +2,22 @@
 
 Deviations from Stitch and why (DESIGN_BRIEF §7D).
 
-## No Stitch designs yet (2026-12)
-The Stitch MCP server isn't connected and `design/DESIGN.md` doesn't exist, so Phase 3 builds the
-theme and screens directly from `docs/DESIGN_BRIEF.md`, as the developer decided. When Stitch
-designs arrive, replace the tokens in `ui/theme/` and compare each screen with its PNG.
+## Source (2026-12-04)
+The Stitch project "Ufuq" was designed in the browser (no MCP) and exported: `design/DESIGN.md`
+and the HTML of each screen in `design/screens/`. Stitch's export has no PNGs, so screens are
+compared with the HTML opened in a browser. The theme, Home and the format picker follow it; the
+other screens follow it when their phase step is built.
 
 ## Theme
-- **Colors:** primary, primary container and surface (light and dark) use the brief's reference
-  values for the seed `#E8743B`. The other roles follow Material 3's tonal relationships, picked by
-  hand because no generated scheme exists yet. Text/background pairs pass WCAG AA (lowest 5.98).
-- **Typography:** Material 3's type scale in the system font. Android renders Arabic with its own
-  Noto fonts, so no font file is bundled (smaller APK, no download).
-- **Shapes:** medium 16 dp for cards, as in the brief.
+- **Colors:** the full light and dark Material 3 schemes from Stitch ("Dusk Horizon", seed
+  `#E8743B`), copied role by role into `Color.kt`. Text/background pairs pass WCAG AA (lowest 5.70).
+- **Progress bars use primary, not dusk orange.** Stitch draws progress in `#E8743B`, which has only
+  2.34:1 against the track (WCAG asks 3:1 for UI parts); primary has 4.88:1.
+- **Typography:** Material 3's sizes with semibold titles, headlines and labels and tabular figures,
+  as in DESIGN.md, but in the system font instead of IBM Plex Sans Arabic. Bundling the font adds
+  ~1 MB per weight, and downloadable fonts need Google Play services, which F-Droid users may not
+  have. Android renders Arabic with its own Noto fonts.
+- **Shapes:** medium 16 dp for cards and rows; thumbnails inside cards use 12 dp.
 - **Spacing:** `Dimens` in `Theme.kt` (`UfuqTheme.dimens`); screens don't use raw dp values.
 - **Dynamic Color:** not offered yet; it comes with the Settings screen (opt-in, default off).
 - **Icons:** Material Symbols Rounded, the official Android vector files from
@@ -28,9 +32,16 @@ designs arrive, replace the tokens in `ui/theme/` and compare each screen with i
   paste and the clipboard chip start it at once. The format picker opens immediately with a loading
   state.
 - **Settings icon** in the top bar opens a placeholder until the Settings screen exists.
-- **Recent downloads:** the 3 newest tasks, with live progress, from the download queue.
+- **Recent downloads:** the 3 newest tasks, with live progress, from the download queue, as Stitch
+  cards (16:9 thumbnail, title, status line with percent, thin progress bar).
+- **Clipboard chip:** keeps its dismiss button (Stitch has none) so the chip can be hidden without
+  pasting, and uses the `content_paste` icon instead of `content_paste_go` (one icon file less).
+- **URL field:** Stitch's placeholder ("Paste a video link") replaces the floating label.
 
 ## Format picker (Phase 3, step 2)
+- **Loading:** Stitch's placeholders for thumbnail and title, plus a line that extraction can take
+  a while (it took over a minute on a slow connection; see docs/PROGRESS.md).
+- **Error:** the error card with "Try again" as in Stitch; yt-dlp's message is shown below it.
 - **Omitted toggles:** "embed thumbnail" (always on for now, per SPEC §6A.2), "save to encrypted
   vault" (Phase 4.5) and "SponsorBlock" (Phase 5). They are left out rather than shown disabled.
 - **Video list:** one option per height; H.264 is preferred so video and audio merge into MP4

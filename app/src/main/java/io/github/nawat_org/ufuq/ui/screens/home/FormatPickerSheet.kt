@@ -2,31 +2,36 @@ package io.github.nawat_org.ufuq.ui.screens.home
 
 import android.content.res.Configuration
 import android.text.format.DateUtils
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -38,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -73,7 +79,11 @@ fun FormatPickerSheet(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
         FormatPickerContent(picker, isEnqueueing, onRetry, onDownload)
     }
 }
@@ -91,40 +101,87 @@ private fun FormatPickerContent(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = dimens.spaceL)
-            .padding(bottom = dimens.spaceL),
-        verticalArrangement = Arrangement.spacedBy(dimens.spaceM),
+            .padding(bottom = dimens.spaceXl),
+        verticalArrangement = Arrangement.spacedBy(dimens.spaceL),
     ) {
         when (picker) {
             PickerState.Hidden -> Unit
-            PickerState.Loading -> {
-                Text(stringResource(R.string.picker_loading_title), style = MaterialTheme.typography.titleMedium)
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Text(
-                    stringResource(R.string.picker_loading_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            is PickerState.Failed -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceS), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_error), contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Text(stringResource(R.string.picker_error_title), style = MaterialTheme.typography.titleMedium)
-                }
-                if (picker.details.isNotBlank()) {
-                    Text(
-                        picker.details,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 6,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                OutlinedButton(onClick = onRetry, modifier = Modifier.heightIn(min = dimens.minTouchTarget)) {
-                    Text(stringResource(R.string.action_retry))
-                }
-            }
+            PickerState.Loading -> LoadingPicker()
+            is PickerState.Failed -> FailedPicker(picker.details, onRetry)
             is PickerState.Loaded -> LoadedPicker(picker.media, picker.options, isEnqueueing, onDownload)
         }
+    }
+}
+
+/** Stitch 02-format-picker-loading: placeholders where the thumbnail and title will be. */
+@Composable
+private fun LoadingPicker() {
+    val dimens = UfuqTheme.dimens
+    val colors = MaterialTheme.colorScheme
+    val lineShape = MaterialTheme.shapes.extraSmall
+    Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
+        Thumbnail(url = null, placeholderColor = colors.surfaceContainerHighest)
+        Column(
+            modifier = Modifier.weight(1f).padding(top = dimens.spaceXs),
+            verticalArrangement = Arrangement.spacedBy(dimens.spaceS),
+        ) {
+            Box(Modifier.fillMaxWidth().height(dimens.spaceL).clip(lineShape).background(colors.surfaceContainerHighest))
+            Box(Modifier.fillMaxWidth(0.8f).height(dimens.spaceL).clip(lineShape).background(colors.surfaceContainerHighest))
+            Box(Modifier.fillMaxWidth(0.4f).height(dimens.spaceM).clip(lineShape).background(colors.surfaceContainerHigh))
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceS)) {
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().height(dimens.progressHeight),
+            trackColor = colors.surfaceContainerHighest,
+        )
+        Text(stringResource(R.string.picker_loading_title), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        Text(stringResource(R.string.picker_loading_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    }
+}
+
+/** Stitch 02-format-picker-loading, error state: an error-container card with "Try again". */
+@Composable
+private fun FailedPicker(details: String, onRetry: () -> Unit) {
+    val dimens = UfuqTheme.dimens
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.medium, color = colors.errorContainer, contentColor = colors.onErrorContainer) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(dimens.spaceM),
+            horizontalArrangement = Arrangement.spacedBy(dimens.spaceM),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(R.drawable.ic_error), contentDescription = null, tint = colors.error)
+            Text(stringResource(R.string.picker_error_title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            FilledTonalButton(onClick = onRetry, modifier = Modifier.heightIn(min = dimens.minTouchTarget)) {
+                Text(stringResource(R.string.action_retry))
+            }
+        }
+    }
+    if (details.isNotBlank()) {
+        Text(
+            details,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            maxLines = 6,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** 16:9 thumbnail with 12 dp corners, as in the Home cards. */
+@Composable
+private fun Thumbnail(url: String?, placeholderColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    val dimens = UfuqTheme.dimens
+    val modifier = Modifier
+        .width(dimens.listThumbnailWidth)
+        .aspectRatio(16f / 9f)
+        .clip(RoundedCornerShape(dimens.thumbnailCorner))
+        .background(placeholderColor)
+    if (url == null) {
+        Box(modifier)
+    } else {
+        RemoteImage(url = url, contentDescription = stringResource(R.string.thumbnail), modifier = modifier)
     }
 }
 
@@ -138,11 +195,7 @@ private fun LoadedPicker(media: ExtractedMedia, options: DownloadOptions, isEnqu
     var audioIndex by rememberSaveable { mutableIntStateOf(0) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
-        RemoteImage(
-            url = info.thumbnailUrl,
-            contentDescription = stringResource(R.string.thumbnail),
-            modifier = Modifier.size(dimens.thumbnailWidth, dimens.thumbnailHeight).clip(MaterialTheme.shapes.small),
-        )
+        Thumbnail(url = info.thumbnailUrl)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.spaceXs)) {
             Text(
                 info.title.ifBlank { stringResource(R.string.download_untitled) },
@@ -185,6 +238,7 @@ private fun LoadedPicker(media: ExtractedMedia, options: DownloadOptions, isEnqu
             .heightIn(max = dimens.spaceXxl * 10)
             .verticalScroll(rememberScrollState())
             .selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(dimens.spaceXs),
     ) {
         if (tab == 0) {
             options.video.forEachIndexed { index, option ->
@@ -213,22 +267,36 @@ private fun LoadedPicker(media: ExtractedMedia, options: DownloadOptions, isEnqu
     }
 }
 
+/** Stitch quality row: a rounded row whose background turns primary-container when selected. */
 @Composable
 private fun OptionRow(selected: Boolean, onSelect: () -> Unit, title: String, subtitle: String?) {
-    ListItem(
-        modifier = Modifier.selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
-        leadingContent = { RadioButton(selected = selected, onClick = null) },
-        supportingContent = subtitle?.let { { Text(it) } },
+    val dimens = UfuqTheme.dimens
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = dimens.minTouchTarget)
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) colors.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
+            .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton)
+            .padding(horizontal = dimens.spaceM, vertical = dimens.spaceS),
+        horizontalArrangement = Arrangement.spacedBy(dimens.spaceM),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title)
+        RadioButton(selected = selected, onClick = null)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+        }
     }
 }
 
+/** "1080p60 · H.264": the frame rate is shown only above 30 fps. */
 @Composable
 private fun videoTitle(option: VideoOption): String = listOfNotNull(
-    stringResource(R.string.picker_height, option.height),
+    option.fps?.takeIf { it > 30 }?.let { stringResource(R.string.picker_height_fps, option.height, it) }
+        ?: stringResource(R.string.picker_height, option.height),
     option.codec,
-    option.fps?.takeIf { it > 30 }?.let { stringResource(R.string.picker_fps, it) },
 ).joinToString(" · ")
 
 @Composable
@@ -273,7 +341,7 @@ private val previewMedia = MediaInfo(
 @Composable
 private fun PickerPreview(picker: PickerState) {
     UfuqTheme {
-        androidx.compose.material3.Surface {
+        Surface {
             FormatPickerContent(picker, isEnqueueing = false, onRetry = {}, onDownload = { _, _ -> })
         }
     }

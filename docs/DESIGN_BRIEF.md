@@ -3,8 +3,10 @@
 Section 7 of the original spec, plus the logo rules from section 1. UI work starts here; the
 non-negotiable UI rules (start/end, theme tokens, strings.xml) are also in [CLAUDE.md](../CLAUDE.md).
 
-**Status (2026-12):** Phase 0 hasn't started. Stitch MCP isn't registered and `design/DESIGN.md`
-doesn't exist yet; only the logo is in `design/logo/`.
+**Status (2026-12-04):** Phase 0 is done through the fallback (no MCP): the Stitch project "Ufuq"
+was designed on stitch.withgoogle.com and exported to `design/DESIGN.md` and `design/screens/`
+(HTML for 29 screens and states, no PNGs). The theme, Home and the format picker follow it;
+deviations are in `design/NOTES.md`.
 
 ---
 
