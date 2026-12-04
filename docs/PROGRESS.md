@@ -78,6 +78,11 @@ release; not to be fixed in other sessions.
   now shows the percent while running and the size once completed.
 - Deviations (system font, progress in primary for contrast, clipboard chip dismiss) are in
   `design/NOTES.md`.
+- **On the phone** (Poco X3, Arabic, dark, font scale 1.25): Home, the loading picker and the loaded
+  picker match the Stitch layout. A 19 s YouTube video: extraction 6 s, the status line showed
+  "Downloading · 0% · 1.0 KB of 629 KB · 550 KB/s · 00:01 left", then "Completed · 0.96 MB".
+  The picker said "about 635 KB" for 240p (an estimate); the file came out at 0.96 MB, so the
+  estimate for short videos can be well off. To check with a longer video.
 
 ## 2026-12 — Before Phase 3
 - **Package renamed** to `io.github.anas.ufuq`, then to `io.github.nawat_org.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions, docs). Builds with an old id stay installed as separate apps until uninstalled.

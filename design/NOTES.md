@@ -14,8 +14,8 @@ other screens follow it when their phase step is built.
 - **Progress bars use primary, not dusk orange.** Stitch draws progress in `#E8743B`, which has only
   2.34:1 against the track (WCAG asks 3:1 for UI parts); primary has 4.88:1.
 - **Typography:** Material 3's sizes with semibold titles, headlines and labels and tabular figures,
-  as in DESIGN.md, but in the system font instead of IBM Plex Sans Arabic. Bundling the font adds
-  ~1 MB per weight, and downloadable fonts need Google Play services, which F-Droid users may not
+  as in DESIGN.md, but in the system font instead of IBM Plex Sans Arabic. Bundling the font adds a
+  file per weight to the APK, and downloadable fonts need Google Play services, which F-Droid users may not
   have. Android renders Arabic with its own Noto fonts.
 - **Shapes:** medium 16 dp for cards and rows; thumbnails inside cards use 12 dp.
 - **Spacing:** `Dimens` in `Theme.kt` (`UfuqTheme.dimens`); screens don't use raw dp values.
