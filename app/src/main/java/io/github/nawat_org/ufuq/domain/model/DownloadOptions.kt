@@ -120,6 +120,9 @@ object DownloadOptionsBuilder {
 
     private const val ORIGINAL_AUDIO = "ba/b"
 
+    /** Audio options' selectors all end with [ORIGINAL_AUDIO]; video selectors never do. */
+    fun isAudioSelector(selector: String): Boolean = selector.endsWith(ORIGINAL_AUDIO)
+
     // Format ids go into the selector as they are; ids with selector syntax in them are skipped.
     private val SAFE_ID = Regex("[A-Za-z0-9_.-]+")
 

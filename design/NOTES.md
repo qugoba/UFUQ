@@ -52,6 +52,17 @@ other screens follow it when their phase step is built.
 - **Paused cards** show no progress bar: live progress is in memory only (SPEC §6E) and is gone
   once the task stops.
 
+## History (Phase 3, step 3)
+- **What's listed:** completed downloads with a saved file, newest first; search by title and
+  All/Video/Audio filters, as in Stitch.
+- **Video or Audio** comes from what the user chose in the picker, not the file type: an
+  original-audio download from YouTube can be a `.webm` file.
+- **Long-press menu has Open and Share only.** Stitch also has Delete; deleting files through
+  MediaStore comes with "Clear history" (SPEC §6G, Phase 4.5). "History is paused" is Phase 4.5 too.
+- **No icons** in the search field, the filter chips and the menu (Stitch: `search`, `check`,
+  `open_in_new`, `share`, `delete`): those icon files don't exist yet, and downloading them needs
+  the developer's OK. Material 3 shows these components fine without icons.
+
 ## Format picker (Phase 3, step 2)
 - **Loading:** Stitch's placeholders for thumbnail and title, plus a line that extraction can take
   a while (it took over a minute on a slow connection; see docs/PROGRESS.md).

@@ -28,6 +28,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.nawat_org.ufuq.R
 import io.github.nawat_org.ufuq.ui.screens.downloads.DownloadsRoute
+import io.github.nawat_org.ufuq.ui.screens.history.HistoryRoute
 import io.github.nawat_org.ufuq.ui.screens.home.HomeRoute
 import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 
@@ -88,7 +89,7 @@ fun UfuqApp() {
                     onGoHome = { openTab(Destination.Home.route) },
                 )
             }
-            composable(Destination.History.route) { ComingSoon(R.string.nav_history) }
+            composable(Destination.History.route) { HistoryRoute(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }) }
             composable(Destination.Vault.route) { ComingSoon(R.string.nav_vault) }
             composable(SETTINGS_ROUTE) { ComingSoon(R.string.nav_settings) }
         }

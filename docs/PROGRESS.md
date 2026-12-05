@@ -94,7 +94,11 @@ release; not to be fixed in other sessions.
   downloading the test video was the video stream alone; the picker's "about 635 KB" covered video
   and audio, so the video estimate was too low. The formats' size fields still need checking on the
   phone.
-- Unit tests 90/90, Lint 0 errors (12 warnings). **Not yet checked on the phone** (disconnected).
+- **History tab** built from `design/screens/05-history*`: completed downloads with search,
+  All/Video/Audio filters, tap to open, long-press for Open/Share; empty state. Delete and "History
+  is paused" wait for Phase 4.5 (see `design/NOTES.md`).
+- Unit tests 93/93, Lint 0 errors (12 warnings). **Not yet checked on the phone** (font, Downloads,
+  History): the developer chose to test later.
 
 ## 2026-12 — Before Phase 3
 - **Package renamed** to `io.github.anas.ufuq`, then to `io.github.nawat_org.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions, docs). Builds with an old id stay installed as separate apps until uninstalled.

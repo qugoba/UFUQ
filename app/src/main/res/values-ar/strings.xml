@@ -47,6 +47,15 @@
     <string name="downloads_empty_title">لا توجد تنزيلات بعد</string>
     <string name="downloads_empty_body">الصق رابطًا في الرئيسية لتبدأ</string>
     <string name="action_go_home">الذهاب إلى الرئيسية</string>
+    <string name="action_open">فتح</string>
+    <string name="action_share">مشاركة</string>
+    <string name="history_search">ابحث في التنزيلات</string>
+    <string name="history_filter_all">الكل</string>
+    <string name="history_hint">اضغط للفتح · اضغط مطوّلًا للمشاركة</string>
+    <string name="history_no_results">لا توجد تنزيلات مطابقة</string>
+    <string name="history_no_app">لا يوجد تطبيق يفتح هذا الملف</string>
+    <string name="history_empty_title">لا شيء هنا بعد</string>
+    <string name="history_empty_body">ستظهر التنزيلات المكتملة هنا</string>
     <string name="enqueued_message">أُضيف إلى التنزيلات</string>
     <string name="enqueue_failed">تعذّرت إضافة هذا التنزيل</string>
 

@@ -47,6 +47,15 @@
     <string name="downloads_empty_title">No downloads yet</string>
     <string name="downloads_empty_body">Paste a link on Home to start</string>
     <string name="action_go_home">Go to Home</string>
+    <string name="action_open">Open</string>
+    <string name="action_share">Share</string>
+    <string name="history_search">Search downloads</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_hint">Tap to open · Long-press to share</string>
+    <string name="history_no_results">No downloads match</string>
+    <string name="history_no_app">No app can open this file</string>
+    <string name="history_empty_title">Nothing here yet</string>
+    <string name="history_empty_body">Completed downloads will show up here</string>
     <string name="enqueued_message">Added to downloads</string>
     <string name="enqueue_failed">Couldn\'t add this download</string>
 
