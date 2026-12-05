@@ -65,6 +65,27 @@ class SettingsStore @Inject constructor(
         VaultAutoLock.entries.firstOrNull { it.name == prefs[VAULT_AUTO_LOCK] } ?: VaultAutoLock.IMMEDIATELY
     }
 
+    /** Download video and audio at the same time, then merge (§6I.4). Experimental, off by default. */
+    val parallelStreams: Flow<Boolean> = preferences.map { it[PARALLEL_STREAMS] ?: false }
+
+    /** The picker's SponsorBlock switch starts as the user last left it. */
+    val sponsorBlock: Flow<Boolean> = preferences.map { it[SPONSOR_BLOCK] ?: false }
+
+    /** The one-time cookie warning (§6F.5) was accepted. */
+    val cookieWarningAccepted: Flow<Boolean> = preferences.map { it[COOKIE_WARNING_ACCEPTED] ?: false }
+
+    suspend fun setParallelStreams(enabled: Boolean) {
+        dataStore.edit { it[PARALLEL_STREAMS] = enabled }
+    }
+
+    suspend fun setSponsorBlock(enabled: Boolean) {
+        dataStore.edit { it[SPONSOR_BLOCK] = enabled }
+    }
+
+    suspend fun acceptCookieWarning() {
+        dataStore.edit { it[COOKIE_WARNING_ACCEPTED] = true }
+    }
+
     suspend fun setHistoryEnabled(enabled: Boolean) {
         dataStore.edit { it[HISTORY_ENABLED] = enabled }
     }
@@ -114,5 +135,8 @@ class SettingsStore @Inject constructor(
         private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         private val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
         private val VAULT_AUTO_LOCK = stringPreferencesKey("vault_auto_lock")
+        private val PARALLEL_STREAMS = booleanPreferencesKey("parallel_streams")
+        private val SPONSOR_BLOCK = booleanPreferencesKey("sponsor_block")
+        private val COOKIE_WARNING_ACCEPTED = booleanPreferencesKey("cookie_warning_accepted")
     }
 }

@@ -216,4 +216,105 @@
     <string name="picker_height_fps">%1$dp%2$d</string>
     <string name="picker_kbps">%1$d ك.ب/ث</string>
     <string name="thumbnail">صورة مصغّرة</string>
+
+    <!-- المرحلة 5: الكوكيز -->
+    <string name="settings_cookies">الكوكيز</string>
+    <string name="settings_cookies_none">لا مواقع</string>
+    <string name="cookies_title">الكوكيز</string>
+    <string name="cookies_add">إضافة كوكيز</string>
+    <string name="cookies_login">تسجيل الدخول بالمتصفح</string>
+    <string name="cookies_import">استيراد cookies.txt</string>
+    <string name="cookies_clear_all">مسح كل الكوكيز</string>
+    <string name="cookies_clear_all_title">مسح كل الكوكيز؟</string>
+    <string name="cookies_clear_all_body">ستتوقف التنزيلات التي تتطلب تسجيل الدخول حتى تضيف الكوكيز مجددًا. وسيُسجَّل الخروج من المتصفح داخل التطبيق أيضًا.</string>
+    <string name="cookies_cleared">تم مسح الكوكيز</string>
+    <string name="cookies_empty_title">لا كوكيز</string>
+    <string name="cookies_empty_body">أضف كوكيز لتنزيل ما يحتاج تسجيل دخولك: المقاطع الخاصة أو المخصصة للأعضاء أو المقيّدة بالعمر.</string>
+    <string name="cookies_profile_details">%1$s · استُورد %2$s</string>
+    <string name="cookies_remove_title">إزالة كوكيز %1$s؟</string>
+    <string name="cookies_remove_body">لن تستخدم التنزيلات من هذا الموقع تسجيل دخولك بعد الآن.</string>
+    <string name="cookies_remove_hint">اضغط مطولًا على موقع لإزالته.</string>
+    <string name="cookies_warning_title">الكوكيز مثل كلمات المرور</string>
+    <string name="cookies_warning_body">أي شخص يملك هذه الكوكيز يستطيع استخدام حسابك. يحفظها أُفُق مشفّرة على هذا الهاتف ولا يشاركها أبدًا.\n\nاستخدم حساباتك فقط. قد يقيّد يوتيوب الحسابات المستخدمة بهذه الطريقة أو يضع عليها علامة، لذا الحساب الثاني أسلم. الكوكيز تنتهي صلاحيتها: عندما تبدأ التنزيلات بالفشل سجّل الدخول من جديد.</string>
+    <string name="cookies_warning_accept">فهمت</string>
+    <string name="cookies_import_failed">هذا الملف ليس ملف cookies.txt</string>
+    <string name="cookies_saved">حُفظت كوكيز %1$s</string>
+    <string name="cookies_suggested">%1$s يتطلب تسجيل الدخول</string>
+    <string name="cookies_suggested_action">تسجيل الدخول إلى %1$s</string>
+    <string name="cookies_choose_site">تسجيل الدخول إلى</string>
+    <string name="cookies_other_site">موقع آخر…</string>
+    <string name="cookies_other_site_title">عنوان الموقع</string>
+    <string name="cookies_other_site_hint">https://example.com/login</string>
+    <string name="cookies_login_title">تسجيل الدخول إلى %1$s</string>
+    <string name="cookies_login_done">تم</string>
+    <string name="cookies_login_none">لا كوكيز بعد. سجّل الدخول أولًا ثم اضغط تم.</string>
+    <string name="login_required_title">يلزم تسجيل الدخول</string>
+    <string name="login_required_body">هذا المقطع يحتاج حسابًا مسجّل الدخول. أضف كوكيز لهذا الموقع للمتابعة.</string>
+    <string name="login_required_action">إضافة كوكيز</string>
+    <string name="action_remove">إزالة</string>
+    <plurals name="cookies_count">
+        <item quantity="zero">لا كوكيز</item>
+        <item quantity="one">كوكي واحد</item>
+        <item quantity="two">كوكيان</item>
+        <item quantity="few">%d كوكيز</item>
+        <item quantity="many">%d كوكي</item>
+        <item quantity="other">%d كوكي</item>
+    </plurals>
+    <plurals name="cookies_sites">
+        <item quantity="zero">لا مواقع</item>
+        <item quantity="one">موقع واحد</item>
+        <item quantity="two">موقعان</item>
+        <item quantity="few">%d مواقع</item>
+        <item quantity="many">%d موقعًا</item>
+        <item quantity="other">%d موقع</item>
+    </plurals>
+    <plurals name="cookies_imported">
+        <item quantity="zero">لم تُستورد كوكيز</item>
+        <item quantity="one">استُوردت كوكيز موقع واحد</item>
+        <item quantity="two">استُوردت كوكيز موقعين</item>
+        <item quantity="few">استُوردت كوكيز %d مواقع</item>
+        <item quantity="many">استُوردت كوكيز %d موقعًا</item>
+        <item quantity="other">استُوردت كوكيز %d موقع</item>
+    </plurals>
+
+    <!-- المرحلة 5: قوائم التشغيل وSponsorBlock والتنزيل المتوازي -->
+    <string name="playlist_select_all">تحديد الكل</string>
+    <string name="playlist_quality_best">الأفضل</string>
+    <string name="playlist_unavailable">بلا عنوان</string>
+    <plurals name="playlist_count">
+        <item quantity="zero">لا مقاطع</item>
+        <item quantity="one">مقطع واحد</item>
+        <item quantity="two">مقطعان</item>
+        <item quantity="few">%d مقاطع</item>
+        <item quantity="many">%d مقطعًا</item>
+        <item quantity="other">%d مقطع</item>
+    </plurals>
+    <plurals name="playlist_selected">
+        <item quantity="zero">لا شيء محدد</item>
+        <item quantity="one">واحد محدد</item>
+        <item quantity="two">اثنان محددان</item>
+        <item quantity="few">%d محددة</item>
+        <item quantity="many">%d محددًا</item>
+        <item quantity="other">%d محدد</item>
+    </plurals>
+    <plurals name="playlist_download">
+        <item quantity="zero">تنزيل</item>
+        <item quantity="one">تنزيل مقطع واحد</item>
+        <item quantity="two">تنزيل مقطعين</item>
+        <item quantity="few">تنزيل %d مقاطع</item>
+        <item quantity="many">تنزيل %d مقطعًا</item>
+        <item quantity="other">تنزيل %d مقطع</item>
+    </plurals>
+    <plurals name="playlist_enqueued">
+        <item quantity="zero">لم يُضف شيء إلى قائمة الانتظار</item>
+        <item quantity="one">أُضيف تنزيل واحد إلى قائمة الانتظار</item>
+        <item quantity="two">أُضيف تنزيلان إلى قائمة الانتظار</item>
+        <item quantity="few">أُضيفت %d تنزيلات إلى قائمة الانتظار</item>
+        <item quantity="many">أُضيف %d تنزيلًا إلى قائمة الانتظار</item>
+        <item quantity="other">أُضيف %d تنزيل إلى قائمة الانتظار</item>
+    </plurals>
+    <string name="picker_sponsorblock">تخطّي الإعلانات المدمجة</string>
+    <string name="picker_sponsorblock_note">يقص مقاطع الرعاة والترويج الذاتي (SponsorBlock)</string>
+    <string name="settings_parallel">الفيديو والصوت بالتوازي</string>
+    <string name="settings_parallel_summary">تجريبي: تنزيل المسارين معًا ثم دمجهما</string>
 </resources>

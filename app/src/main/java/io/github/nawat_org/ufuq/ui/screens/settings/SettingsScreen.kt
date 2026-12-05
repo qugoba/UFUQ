@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -76,7 +77,7 @@ import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 private const val SOURCE_URL = "https://github.com/qugoba/UFUQ"
 
 @Composable
-fun SettingsRoute(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsRoute(onBack: () -> Unit, onOpenCookies: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val engine by viewModel.engineUiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -121,6 +122,8 @@ fun SettingsRoute(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMod
             onUpdateEngine = viewModel::updateEngine,
             onAutoUpdate = viewModel::setAutoUpdateEngine,
             onAria2c = viewModel::setUseAria2c,
+            onParallel = viewModel::setParallelStreams,
+            onOpenCookies = onOpenCookies,
             onThemeMode = viewModel::setThemeMode,
             onDynamicColor = viewModel::setDynamicColor,
             onHistoryEnabled = viewModel::setHistoryEnabled,
@@ -154,6 +157,8 @@ data class SettingsActions(
     val onUpdateEngine: () -> Unit = {},
     val onAutoUpdate: (Boolean) -> Unit = {},
     val onAria2c: (Boolean) -> Unit = {},
+    val onParallel: (Boolean) -> Unit = {},
+    val onOpenCookies: () -> Unit = {},
     val onThemeMode: (ThemeMode) -> Unit = {},
     val onDynamicColor: (Boolean) -> Unit = {},
     val onHistoryEnabled: (enabled: Boolean, clearExisting: Boolean) -> Unit = { _, _ -> },
@@ -163,7 +168,7 @@ data class SettingsActions(
     val onSourceCode: () -> Unit = {},
 )
 
-/** Layout from design/screens/06-settings. Cookie settings come with Phase 5. */
+/** Layout from design/screens/06-settings. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -249,6 +254,7 @@ fun SettingsScreen(
                 }
                 SwitchRow(R.string.settings_auto_update, R.string.settings_auto_update_summary, state.autoUpdateEngine, actions.onAutoUpdate)
                 SwitchRow(R.string.settings_aria2c, R.string.settings_aria2c_summary, state.useAria2c, actions.onAria2c)
+                SwitchRow(R.string.settings_parallel, R.string.settings_parallel_summary, state.parallelStreams, actions.onParallel)
             }
 
             Section(R.string.settings_privacy) {
@@ -268,6 +274,18 @@ fun SettingsScreen(
                     Icon(painterResource(R.drawable.ic_close), contentDescription = null, tint = colors.error)
                 }
                 ValueRow(R.string.settings_vault_auto_lock, stringResource(autoLockLabel(state.vaultAutoLock))) { dialog = SettingsDialog.AUTO_LOCK }
+            }
+
+            Section(R.string.settings_cookies) {
+                ValueRow(
+                    R.string.settings_cookies,
+                    if (state.cookieSites == 0) {
+                        stringResource(R.string.settings_cookies_none)
+                    } else {
+                        pluralStringResource(R.plurals.cookies_sites, state.cookieSites, state.cookieSites)
+                    },
+                    onClick = actions.onOpenCookies,
+                )
             }
 
             Section(R.string.settings_appearance) {

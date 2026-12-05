@@ -3,13 +3,14 @@ package io.github.nawat_org.ufuq.ui.share
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import io.github.nawat_org.ufuq.data.vault.VaultManager
 import io.github.nawat_org.ufuq.data.vault.VaultState
-import io.github.nawat_org.ufuq.domain.model.AudioFormat
 import io.github.nawat_org.ufuq.domain.model.MediaExtractionException
 import io.github.nawat_org.ufuq.domain.model.MediaUrl
 import io.github.nawat_org.ufuq.domain.usecase.EnqueueDownloadUseCase
 import io.github.nawat_org.ufuq.domain.usecase.PrefetchMediaInfoUseCase
+import io.github.nawat_org.ufuq.ui.screens.home.DownloadChoice
 import io.github.nawat_org.ufuq.ui.screens.home.PickerLoader
 import io.github.nawat_org.ufuq.ui.screens.home.PickerState
 import javax.inject.Inject
@@ -31,11 +32,12 @@ data class ShareUiState(
     val vaultAvailable: Boolean = false,
 )
 
-/** A download waiting for the notification-permission answer. */
-data class PendingDownload(val formatSelector: String, val audioFormat: AudioFormat?, val toVault: Boolean)
+/** A download waiting for the notification-permission answer; [playlistIndexes] for a playlist. */
+data class PendingDownload(val choice: DownloadChoice, val playlistIndexes: List<Int>? = null)
 
 sealed interface ShareEvent {
     data object Enqueued : ShareEvent
+    class PlaylistEnqueued(val count: Int) : ShareEvent
     data object EnqueueFailed : ShareEvent
 }
 
@@ -45,6 +47,7 @@ class ShareViewModel @Inject constructor(
     private val prefetchMediaInfo: PrefetchMediaInfoUseCase,
     private val pickerLoader: PickerLoader,
     private val enqueueDownload: EnqueueDownloadUseCase,
+    private val settings: SettingsStore,
     vault: VaultManager,
 ) : ViewModel() {
 
@@ -91,14 +94,26 @@ class ShareViewModel @Inject constructor(
         }
     }
 
-    fun download(formatSelector: String, audioFormat: AudioFormat?, toVault: Boolean) {
-        val loaded = state.value.picker as? PickerState.Loaded ?: return
+    fun download(pending: PendingDownload) {
         if (state.value.isEnqueueing) return
+        val picker = state.value.picker
+        val choice = pending.choice
         state.update { it.copy(isEnqueueing = true) }
         viewModelScope.launch {
             try {
-                enqueueDownload(loaded.media, formatSelector, audioFormat, toVault)
-                events.send(ShareEvent.Enqueued)
+                when {
+                    picker is PickerState.Loaded -> {
+                        enqueueDownload(picker.media, choice.formatSelector, choice.audioFormat, choice.toVault, choice.sponsorBlock)
+                        if (picker.offerSponsorBlock) settings.setSponsorBlock(choice.sponsorBlock)
+                        events.send(ShareEvent.Enqueued)
+                    }
+                    picker is PickerState.Playlist && pending.playlistIndexes != null -> {
+                        val entries = pending.playlistIndexes.mapNotNull(picker.playlist.entries::getOrNull)
+                        val count = enqueueDownload.playlist(picker.media, entries, choice.formatSelector, choice.audioFormat, choice.toVault, choice.sponsorBlock)
+                        if (picker.offerSponsorBlock) settings.setSponsorBlock(choice.sponsorBlock)
+                        events.send(ShareEvent.PlaylistEnqueued(count))
+                    }
+                }
             } catch (_: MediaExtractionException) {
                 events.send(ShareEvent.EnqueueFailed)
             } finally {

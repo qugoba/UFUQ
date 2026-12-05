@@ -1,0 +1,15 @@
+<p>Ufuq is a fast, lightweight video and audio downloader built on <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>. No ads, no analytics, no tracking.</p>
+<p><b>Features</b></p>
+<ul>
+<li>Download from the many sites yt-dlp supports: paste a link, or share it from another app.</li>
+<li>Pick the quality, or keep only the audio (original, MP3, M4A, Opus or FLAC).</li>
+<li>Whole playlists: select the videos you want.</li>
+<li>Pause, resume and up to three downloads at once; files are saved to Download/Ufuq.</li>
+<li>Optional cookies for content that needs your login, stored encrypted on the phone.</li>
+<li>Skip sponsor segments on YouTube with SponsorBlock.</li>
+<li>Encrypted vault, locked with your fingerprint or PIN and hidden from other apps.</li>
+<li>History you can pause or clear at any time.</li>
+<li>Arabic and English, light and dark themes.</li>
+</ul>
+<p>yt-dlp is kept up to date by the app itself. Ufuq downloads only publicly accessible media and does not circumvent DRM.</p>
+<p>By New Horizons. Licensed under the GPL-3.0.</p>

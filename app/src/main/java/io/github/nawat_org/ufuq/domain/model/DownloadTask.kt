@@ -44,6 +44,8 @@ data class DownloadTask(
      * no [thumbnailUrl]; their rows are deleted once the file is in the vault.
      */
     val toVault: Boolean = false,
+    /** Sponsor segments are cut out with SponsorBlock (YouTube only). */
+    val sponsorBlock: Boolean = false,
 )
 
 /** What the user chose to download. [infoJson] lets the download skip a second extraction (§6I.2). */
@@ -57,6 +59,7 @@ data class DownloadRequest(
     /** When [infoJson] was extracted; its stream URLs expire, so the worker checks this age. */
     val infoJsonExtractedAtMillis: Long? = null,
     val toVault: Boolean = false,
+    val sponsorBlock: Boolean = false,
 )
 
 /** Formats yt-dlp can convert audio to with `--audio-format`. Converting re-encodes, so it is slow. */

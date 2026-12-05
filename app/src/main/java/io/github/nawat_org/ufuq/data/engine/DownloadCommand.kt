@@ -15,13 +15,49 @@ object DownloadCommand {
         outputDir: String,
         infoJsonPath: String?,
         useAria2c: Boolean = false,
+        sponsorBlock: Boolean = false,
     ): List<Option> = buildList {
         infoJsonPath?.let { add(Option("--load-info-json", it)) }
         add(Option("-f", formatSelector))
         add(Option("-P", "temp:$tempDir"))
         add(Option("-P", "home:$outputDir"))
-        // Byte limit keeps long titles under the 255-byte file name limit, even in Arabic.
-        add(Option("-o", "%(title).150B [%(id)s].%(ext)s"))
+        add(Option("-o", OUTPUT_TEMPLATE))
+        addTransferOptions(useAria2c)
+        add(Option("--embed-thumbnail"))
+        add(Option("--add-metadata"))
+        if (sponsorBlock) {
+            // Cuts by stream copy at the nearest keyframes; nothing is re-encoded (§6I.5).
+            add(Option("--sponsorblock-remove", SPONSORBLOCK_CATEGORIES))
+        }
+        audioFormat?.let {
+            add(Option("-x"))
+            add(Option("--audio-format", it.ytDlpName))
+        }
+        addProgressOptions()
+    }
+
+    /**
+     * One stream of the parallel video + audio download (§6I.4). It lands in [tempDir] under the name
+     * the merge run gives that format (`<name>.f<id>.<ext>`), so the merge run finds it and only
+     * merges. Partial files have the same name, so the merge run can also continue them.
+     */
+    fun streamOptions(formatId: String, tempDir: String, infoJsonPath: String, useAria2c: Boolean = false): List<Option> = buildList {
+        add(Option("--load-info-json", infoJsonPath))
+        add(Option("-f", formatId))
+        add(Option("-P", "temp:$tempDir"))
+        add(Option("-P", "home:$tempDir"))
+        add(Option("-o", STREAM_TEMPLATE))
+        addTransferOptions(useAria2c)
+        addProgressOptions()
+    }
+
+    /** The two format ids of a selector that starts with exactly `<video>+<audio>`, or null. */
+    fun parallelPair(formatSelector: String): Pair<String, String>? {
+        val match = PAIR.matchEntire(formatSelector.substringBefore('/')) ?: return null
+        return match.groupValues[1] to match.groupValues[2]
+    }
+
+    private fun MutableList<Option>.addTransferOptions(useAria2c: Boolean) {
         add(Option("--no-playlist"))
         add(Option("--continue"))
         // Without this the file gets the upload date, and galleries sort it far back.
@@ -38,16 +74,24 @@ object DownloadCommand {
             add(Option("--downloader", "dash,m3u8:native"))
             add(Option("--external-downloader-args", "aria2c:-x 8 -s 8 -k 1M"))
         }
-        add(Option("--embed-thumbnail"))
-        add(Option("--add-metadata"))
-        audioFormat?.let {
-            add(Option("-x"))
-            add(Option("--audio-format", it.ytDlpName))
-        }
+    }
+
+    private fun MutableList<Option>.addProgressOptions() {
         add(Option("--newline"))
         add(Option("--progress-delta", "0.5"))
         add(Option("--progress-template", YtDlpOutputParser.PROGRESS_TEMPLATE))
     }
+
+    // Byte limit keeps long titles under the 255-byte file name limit, even in Arabic.
+    private const val OUTPUT_TEMPLATE = "%(title).150B [%(id)s].%(ext)s"
+
+    // yt-dlp names each format of a merge "<name>.f<format_id>.<format ext>" in the temp folder.
+    private const val STREAM_TEMPLATE = "%(title).150B [%(id)s].f%(format_id)s.%(ext)s"
+
+    /** Sponsors, self-promotion and "like and subscribe" reminders; intros and outros stay. */
+    const val SPONSORBLOCK_CATEGORIES = "sponsor,selfpromo,interaction"
+
+    private val PAIR = Regex("""([A-Za-z0-9_.-]+)\+([A-Za-z0-9_.-]+)""")
 
     private const val ARIA2C = "libaria2c.so"
 

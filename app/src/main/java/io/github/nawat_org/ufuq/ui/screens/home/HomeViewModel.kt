@@ -13,6 +13,7 @@ import io.github.nawat_org.ufuq.domain.model.DownloadTask
 import io.github.nawat_org.ufuq.domain.model.ExtractedMedia
 import io.github.nawat_org.ufuq.domain.model.MediaExtractionException
 import io.github.nawat_org.ufuq.domain.model.MediaUrl
+import io.github.nawat_org.ufuq.domain.model.PlaylistInfo
 import io.github.nawat_org.ufuq.domain.repository.DownloadRepository
 import io.github.nawat_org.ufuq.domain.usecase.EnqueueDownloadUseCase
 import io.github.nawat_org.ufuq.domain.usecase.PrefetchMediaInfoUseCase
@@ -34,10 +35,41 @@ data class RecentDownload(val task: DownloadTask, val progress: DownloadProgress
 sealed interface PickerState {
     data object Hidden : PickerState
     data object Loading : PickerState
-    /** [videoIndex] and [audioIndex] are the options selected first, from the default settings. */
-    data class Loaded(val media: ExtractedMedia, val options: DownloadOptions, val videoIndex: Int = 0, val audioIndex: Int = 0) : PickerState
-    data class Failed(val details: String) : PickerState
+
+    /**
+     * [videoIndex] and [audioIndex] are the options selected first, from the default settings.
+     * [offerSponsorBlock] is true for YouTube; [sponsorBlock] is the switch's first state.
+     */
+    data class Loaded(
+        val media: ExtractedMedia,
+        val options: DownloadOptions,
+        val videoIndex: Int = 0,
+        val audioIndex: Int = 0,
+        val offerSponsorBlock: Boolean = false,
+        val sponsorBlock: Boolean = false,
+    ) : PickerState
+
+    /** A playlist link: pick entries, then one quality for all (Phase 5). Indexes into [PlaylistFormats]. */
+    data class Playlist(
+        val media: ExtractedMedia,
+        val playlist: PlaylistInfo,
+        val heightIndex: Int = 0,
+        val audioIndex: Int = 0,
+        val offerSponsorBlock: Boolean = false,
+        val sponsorBlock: Boolean = false,
+    ) : PickerState
+
+    /** [loginSite] is set when the site wants a login (SPEC §6F.4): the picker offers to add cookies. */
+    data class Failed(val details: String, val loginSite: String? = null) : PickerState
 }
+
+/** What the picker's Download button asks for. */
+data class DownloadChoice(
+    val formatSelector: String,
+    val audioFormat: AudioFormat?,
+    val toVault: Boolean = false,
+    val sponsorBlock: Boolean = false,
+)
 
 data class HomeUiState(
     val url: String = "",
@@ -56,6 +88,7 @@ data class HomeUiState(
 
 sealed interface HomeEvent {
     data object Enqueued : HomeEvent
+    class PlaylistEnqueued(val count: Int) : HomeEvent
     data class EnqueueFailed(val details: String) : HomeEvent
 }
 
@@ -65,7 +98,7 @@ class HomeViewModel @Inject constructor(
     private val pickerLoader: PickerLoader,
     private val enqueueDownload: EnqueueDownloadUseCase,
     downloads: DownloadRepository,
-    settings: SettingsStore,
+    private val settings: SettingsStore,
     vault: VaultManager,
 ) : ViewModel() {
 
@@ -154,15 +187,36 @@ class HomeViewModel @Inject constructor(
         state.update { it.copy(picker = PickerState.Hidden) }
     }
 
-    fun download(formatSelector: String, audioFormat: AudioFormat?, toVault: Boolean) {
+    fun download(choice: DownloadChoice) {
         val loaded = state.value.picker as? PickerState.Loaded ?: return
         if (state.value.isEnqueueing) return
         state.update { it.copy(isEnqueueing = true) }
         viewModelScope.launch {
             try {
-                enqueueDownload(loaded.media, formatSelector, audioFormat, toVault)
+                enqueueDownload(loaded.media, choice.formatSelector, choice.audioFormat, choice.toVault, choice.sponsorBlock)
+                if (loaded.offerSponsorBlock) settings.setSponsorBlock(choice.sponsorBlock)
                 state.update { it.copy(picker = PickerState.Hidden, url = "", isValidUrl = false) }
                 events.send(HomeEvent.Enqueued)
+            } catch (e: MediaExtractionException) {
+                events.send(HomeEvent.EnqueueFailed(e.message.orEmpty()))
+            } finally {
+                state.update { it.copy(isEnqueueing = false) }
+            }
+        }
+    }
+
+    /** Queues the playlist entries at [indexes], each as its own download. */
+    fun downloadPlaylist(indexes: List<Int>, choice: DownloadChoice) {
+        val picker = state.value.picker as? PickerState.Playlist ?: return
+        if (state.value.isEnqueueing || indexes.isEmpty()) return
+        state.update { it.copy(isEnqueueing = true) }
+        viewModelScope.launch {
+            try {
+                val entries = indexes.mapNotNull(picker.playlist.entries::getOrNull)
+                val count = enqueueDownload.playlist(picker.media, entries, choice.formatSelector, choice.audioFormat, choice.toVault, choice.sponsorBlock)
+                if (picker.offerSponsorBlock) settings.setSponsorBlock(choice.sponsorBlock)
+                state.update { it.copy(picker = PickerState.Hidden, url = "", isValidUrl = false) }
+                events.send(HomeEvent.PlaylistEnqueued(count))
             } catch (e: MediaExtractionException) {
                 events.send(HomeEvent.EnqueueFailed(e.message.orEmpty()))
             } finally {

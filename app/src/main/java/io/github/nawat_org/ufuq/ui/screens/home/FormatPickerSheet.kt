@@ -48,7 +48,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,7 +75,8 @@ import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 /**
  * The format picker (DESIGN_BRIEF §7C.2). It opens at once and shows progress while extraction runs.
  * The share sheet (§7C.3) adds a [header] above it and a [footer] below it. [vaultAvailable] shows
- * "Save to encrypted vault" (SPEC §6H.1) once the vault is set up.
+ * "Save to encrypted vault" (SPEC §6H.1) once the vault is set up. A playlist link shows the
+ * playlist picker instead; a login error offers [onAddCookies] for the site (SPEC §6F.4).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,7 +85,9 @@ fun FormatPickerSheet(
     isEnqueueing: Boolean,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
-    onDownload: (formatSelector: String, audioFormat: AudioFormat?, toVault: Boolean) -> Unit,
+    onDownload: (DownloadChoice) -> Unit,
+    onDownloadPlaylist: (indexes: List<Int>, choice: DownloadChoice) -> Unit = { _, _ -> },
+    onAddCookies: (site: String) -> Unit = {},
     vaultAvailable: Boolean = false,
     header: @Composable ColumnScope.() -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
@@ -93,7 +102,7 @@ fun FormatPickerSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        FormatPickerContent(picker, isEnqueueing, onRetry, onDownload, vaultAvailable, header, footer)
+        FormatPickerContent(picker, isEnqueueing, onRetry, onDownload, onDownloadPlaylist, onAddCookies, onDismiss, vaultAvailable, header, footer)
     }
 }
 
@@ -102,7 +111,10 @@ private fun FormatPickerContent(
     picker: PickerState,
     isEnqueueing: Boolean,
     onRetry: () -> Unit,
-    onDownload: (String, AudioFormat?, Boolean) -> Unit,
+    onDownload: (DownloadChoice) -> Unit,
+    onDownloadPlaylist: (List<Int>, DownloadChoice) -> Unit = { _, _ -> },
+    onAddCookies: (String) -> Unit = {},
+    onDismiss: () -> Unit = {},
     vaultAvailable: Boolean = false,
     header: @Composable ColumnScope.() -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
@@ -120,8 +132,13 @@ private fun FormatPickerContent(
         when (picker) {
             PickerState.Hidden -> Unit
             PickerState.Loading -> LoadingPicker()
-            is PickerState.Failed -> FailedPicker(picker.details, onRetry)
+            is PickerState.Failed -> if (picker.loginSite != null) {
+                LoginRequiredPicker(onAddCookies = { onAddCookies(picker.loginSite) }, onCancel = onDismiss)
+            } else {
+                FailedPicker(picker.details, onRetry)
+            }
             is PickerState.Loaded -> LoadedPicker(picker, isEnqueueing, vaultAvailable, onDownload)
+            is PickerState.Playlist -> PlaylistPicker(picker, isEnqueueing, vaultAvailable, onDownloadPlaylist)
         }
         footer()
     }
@@ -183,9 +200,41 @@ private fun FailedPicker(details: String, onRetry: () -> Unit) {
     }
 }
 
+/** Stitch 02-format-picker-login-required: the site wants a signed-in account. */
+@Composable
+private fun LoginRequiredPicker(onAddCookies: () -> Unit, onCancel: () -> Unit) {
+    val dimens = UfuqTheme.dimens
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = dimens.spaceS),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(dimens.spaceM),
+    ) {
+        Box(
+            modifier = Modifier.size(dimens.emptyIcon).clip(CircleShape).background(colors.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_lock), contentDescription = null, tint = colors.onSecondaryContainer)
+        }
+        Text(stringResource(R.string.login_required_title), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.login_required_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Button(onClick = onAddCookies, modifier = Modifier.fillMaxWidth().heightIn(min = dimens.minTouchTarget)) {
+            Text(stringResource(R.string.login_required_action))
+        }
+        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = dimens.minTouchTarget)) {
+            Text(stringResource(R.string.action_cancel))
+        }
+    }
+}
+
 /** 16:9 thumbnail with 12 dp corners, as in the Home cards. */
 @Composable
-private fun Thumbnail(url: String?, placeholderColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+internal fun Thumbnail(url: String?, placeholderColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh) {
     val dimens = UfuqTheme.dimens
     val modifier = Modifier
         .width(dimens.listThumbnailWidth)
@@ -204,7 +253,7 @@ private fun LoadedPicker(
     picker: PickerState.Loaded,
     isEnqueueing: Boolean,
     vaultAvailable: Boolean,
-    onDownload: (String, AudioFormat?, Boolean) -> Unit,
+    onDownload: (DownloadChoice) -> Unit,
 ) {
     val dimens = UfuqTheme.dimens
     val options = picker.options
@@ -214,6 +263,7 @@ private fun LoadedPicker(
     var videoIndex by rememberSaveable { mutableIntStateOf(picker.videoIndex) }
     var audioIndex by rememberSaveable { mutableIntStateOf(picker.audioIndex) }
     var toVault by rememberSaveable { mutableStateOf(false) }
+    var sponsorBlock by rememberSaveable { mutableStateOf(picker.sponsorBlock) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
         Thumbnail(url = info.thumbnailUrl)
@@ -272,14 +322,17 @@ private fun LoadedPicker(
         }
     }
 
+    if (picker.offerSponsorBlock) SponsorBlockToggle(checked = sponsorBlock, onCheckedChange = { sponsorBlock = it })
     if (vaultAvailable) VaultToggle(checked = toVault, onCheckedChange = { toVault = it })
 
     Button(
         onClick = {
+            val vault = vaultAvailable && toVault
+            val skip = picker.offerSponsorBlock && sponsorBlock
             if (tab == 0) {
-                options.video.getOrNull(videoIndex)?.let { onDownload(it.formatSelector, null, vaultAvailable && toVault) }
+                options.video.getOrNull(videoIndex)?.let { onDownload(DownloadChoice(it.formatSelector, null, vault, skip)) }
             } else {
-                options.audio.getOrNull(audioIndex)?.let { onDownload(it.formatSelector, it.convertTo, vaultAvailable && toVault) }
+                options.audio.getOrNull(audioIndex)?.let { onDownload(DownloadChoice(it.formatSelector, it.convertTo, vault, skip)) }
             }
         },
         enabled = !isEnqueueing,
@@ -292,7 +345,22 @@ private fun LoadedPicker(
 
 /** "Save to encrypted vault": the file skips Downloads and goes into the vault (SPEC §6H.5). */
 @Composable
-private fun VaultToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+internal fun VaultToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) =
+    PickerSwitchRow(R.drawable.ic_lock, R.string.picker_save_to_vault, R.string.picker_save_to_vault_note, checked, onCheckedChange)
+
+/** "Skip sponsors": SponsorBlock cuts sponsor segments (YouTube only, Phase 5). */
+@Composable
+internal fun SponsorBlockToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) =
+    PickerSwitchRow(R.drawable.ic_movie, R.string.picker_sponsorblock, R.string.picker_sponsorblock_note, checked, onCheckedChange)
+
+@Composable
+private fun PickerSwitchRow(
+    @DrawableRes icon: Int,
+    @StringRes title: Int,
+    @StringRes note: Int,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     val dimens = UfuqTheme.dimens
     Row(
         modifier = Modifier
@@ -304,11 +372,11 @@ private fun VaultToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(dimens.spaceM),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_lock), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.picker_save_to_vault), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
             Text(
-                stringResource(R.string.picker_save_to_vault_note),
+                stringResource(note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -319,7 +387,7 @@ private fun VaultToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
 
 /** Stitch quality row: a rounded row whose background turns primary-container when selected. */
 @Composable
-private fun OptionRow(selected: Boolean, onSelect: () -> Unit, title: String, subtitle: String?) {
+internal fun OptionRow(selected: Boolean, onSelect: () -> Unit, title: String, subtitle: String?) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
     Row(
@@ -392,12 +460,16 @@ private val previewMedia = MediaInfo(
 private fun PickerPreview(picker: PickerState) {
     UfuqTheme {
         Surface {
-            FormatPickerContent(picker, isEnqueueing = false, onRetry = {}, onDownload = { _, _, _ -> }, vaultAvailable = true)
+            FormatPickerContent(picker, isEnqueueing = false, onRetry = {}, onDownload = {}, vaultAvailable = true)
         }
     }
 }
 
-private val loadedPreview = PickerState.Loaded(ExtractedMedia(previewMedia, "{}"), DownloadOptionsBuilder.build(previewMedia))
+private val loadedPreview = PickerState.Loaded(
+    ExtractedMedia(previewMedia, "{}"),
+    DownloadOptionsBuilder.build(previewMedia),
+    offerSponsorBlock = true,
+)
 
 @Preview(name = "Loaded", showBackground = true)
 @Composable
@@ -418,3 +490,7 @@ private fun PickerLoadingPreview() = PickerPreview(PickerState.Loading)
 @Preview(name = "Error", showBackground = true, locale = "ar")
 @Composable
 private fun PickerErrorPreview() = PickerPreview(PickerState.Failed("ERROR: [youtube] abc: Video unavailable"))
+
+@Preview(name = "Login required", showBackground = true)
+@Composable
+private fun PickerLoginPreview() = PickerPreview(PickerState.Failed("ERROR: Sign in to confirm your age", loginSite = "youtube.com"))

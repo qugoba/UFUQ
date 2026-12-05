@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- API 31+. Cookies (§6F), the vault (§6H) and the download database (task URLs and titles) must never leave the device. -->
+<!-- API 31+. Cookies (§6F, including the login WebView's own store in app_webview/), the vault (§6H) and the download database (task URLs and titles) must never leave the device. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="cookies/" />
+        <exclude domain="root" path="app_webview/" />
         <exclude domain="file" path="vault/" />
         <exclude domain="file" path="vault-tmp/" />
         <exclude domain="file" path="ytdlp-cache/" />
@@ -15,6 +16,7 @@
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="cookies/" />
+        <exclude domain="root" path="app_webview/" />
         <exclude domain="file" path="vault/" />
         <exclude domain="file" path="vault-tmp/" />
         <exclude domain="file" path="ytdlp-cache/" />

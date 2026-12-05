@@ -45,6 +45,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nawat_org.ufuq.R
+import io.github.nawat_org.ufuq.data.cookies.CookieSites
+import io.github.nawat_org.ufuq.domain.model.LoginRequired
 import io.github.nawat_org.ufuq.domain.model.DownloadPhase
 import io.github.nawat_org.ufuq.domain.model.DownloadProgress
 import io.github.nawat_org.ufuq.domain.model.DownloadStatus
@@ -59,6 +61,7 @@ fun DownloadsRoute(
     onOpenSettings: () -> Unit,
     onGoHome: () -> Unit,
     onOpenVault: () -> Unit = {},
+    onAddCookies: (site: String) -> Unit = {},
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
@@ -70,6 +73,7 @@ fun DownloadsRoute(
         onOpenSettings = onOpenSettings,
         onGoHome = onGoHome,
         onOpenVault = onOpenVault,
+        onAddCookies = onAddCookies,
     )
 }
 
@@ -84,6 +88,7 @@ fun DownloadsScreen(
     onOpenSettings: () -> Unit,
     onGoHome: () -> Unit,
     onOpenVault: () -> Unit = {},
+    onAddCookies: (site: String) -> Unit = {},
 ) {
     val dimens = UfuqTheme.dimens
     Scaffold(
@@ -115,6 +120,7 @@ fun DownloadsScreen(
                         onResume = { onResume(item.task.id) },
                         onCancel = { onCancel(item.task.id) },
                         onOpenVault = onOpenVault,
+                        onAddCookies = onAddCookies,
                     )
                 }
             }
@@ -123,7 +129,14 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun QueueCard(item: QueueItem, onPause: () -> Unit, onResume: () -> Unit, onCancel: () -> Unit, onOpenVault: () -> Unit) {
+private fun QueueCard(
+    item: QueueItem,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onCancel: () -> Unit,
+    onOpenVault: () -> Unit,
+    onAddCookies: (String) -> Unit = {},
+) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
     val task = item.task
@@ -192,9 +205,20 @@ private fun QueueCard(item: QueueItem, onPause: () -> Unit, onResume: () -> Unit
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    FilledTonalButton(onClick = onResume, modifier = Modifier.heightIn(min = dimens.minTouchTarget)) {
-                        Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                        Text(stringResource(R.string.action_retry), modifier = Modifier.padding(start = dimens.spaceXs))
+                    // A login error offers cookies for the site first (SPEC §6F.4); Retry follows.
+                    val loginSite = if (LoginRequired.matches(task.errorMessage)) CookieSites.siteOfUrl(task.url) else null
+                    if (loginSite != null) {
+                        FilledTonalButton(onClick = { onAddCookies(loginSite) }, modifier = Modifier.heightIn(min = dimens.minTouchTarget)) {
+                            Text(stringResource(R.string.login_required_action))
+                        }
+                        IconButton(onClick = onResume) {
+                            Icon(painterResource(R.drawable.ic_refresh), contentDescription = stringResource(R.string.action_retry))
+                        }
+                    } else {
+                        FilledTonalButton(onClick = onResume, modifier = Modifier.heightIn(min = dimens.minTouchTarget)) {
+                            Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                            Text(stringResource(R.string.action_retry), modifier = Modifier.padding(start = dimens.spaceXs))
+                        }
                     }
                 }
             } else {

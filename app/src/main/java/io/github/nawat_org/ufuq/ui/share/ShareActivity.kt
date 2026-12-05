@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -73,6 +74,7 @@ class ShareActivity : ComponentActivity() {
                 ShareRoute(
                     viewModel = viewModel,
                     onOpenApp = ::openApp,
+                    onAddCookies = ::openCookies,
                     onClose = ::finish,
                 )
             }
@@ -84,18 +86,30 @@ class ShareActivity : ComponentActivity() {
         viewModel.url?.let { startActivity(MainActivity.intentWithUrl(this, it.value)) }
         finish()
     }
+
+    /** "Add cookies" after a login error: the app's Cookies screen, ready to log in to [site]. */
+    private fun openCookies(site: String) {
+        startActivity(MainActivity.intentForCookies(this, site))
+        finish()
+    }
 }
 
 @Composable
-private fun ShareRoute(viewModel: ShareViewModel, onOpenApp: () -> Unit, onClose: () -> Unit) {
+private fun ShareRoute(viewModel: ShareViewModel, onOpenApp: () -> Unit, onAddCookies: (String) -> Unit, onClose: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 ShareEvent.Enqueued -> {
                     Toast.makeText(context, R.string.enqueued_message, Toast.LENGTH_SHORT).show()
+                    onClose()
+                }
+                is ShareEvent.PlaylistEnqueued -> {
+                    val text = resources.getQuantityString(R.plurals.playlist_enqueued, event.count, event.count)
+                    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
                     onClose()
                 }
                 ShareEvent.EnqueueFailed -> Toast.makeText(context, R.string.enqueue_failed, Toast.LENGTH_LONG).show()
@@ -106,8 +120,19 @@ private fun ShareRoute(viewModel: ShareViewModel, onOpenApp: () -> Unit, onClose
     // Without it Android hides download progress (API 33+). The download waits for the answer, so
     // the sheet doesn't close under the permission dialog.
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.pendingDownload?.let { viewModel.download(it.formatSelector, it.audioFormat, it.toVault) }
+        viewModel.pendingDownload?.let(viewModel::download)
         viewModel.pendingDownload = null
+    }
+
+    fun startDownload(pending: PendingDownload) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.pendingDownload = pending
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.download(pending)
+        }
     }
 
     FormatPickerSheet(
@@ -115,16 +140,9 @@ private fun ShareRoute(viewModel: ShareViewModel, onOpenApp: () -> Unit, onClose
         isEnqueueing = state.isEnqueueing,
         onDismiss = onClose,
         onRetry = viewModel::retry,
-        onDownload = { selector, audioFormat, toVault ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                viewModel.pendingDownload = PendingDownload(selector, audioFormat, toVault)
-                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                viewModel.download(selector, audioFormat, toVault)
-            }
-        },
+        onDownload = { choice -> startDownload(PendingDownload(choice)) },
+        onDownloadPlaylist = { indexes, choice -> startDownload(PendingDownload(choice, indexes)) },
+        onAddCookies = onAddCookies,
         vaultAvailable = state.vaultAvailable,
         header = { ShareHeader() },
         footer = {

@@ -18,16 +18,23 @@ release; not to be fixed in other sessions.
 - **Incomplete format lists:** if the connection drops while yt-dlp downloads YouTube's player code (~0.8 MB), it only warns `n challenge solving failed` and returns fewer formats.
 - **Extraction speed:** QuickJS challenge solving makes YouTube extraction ~22 s on a mid-range phone. A faster runtime can't be swapped in by passing another `quickjs:<path>` (the library's own path wins); options are overriding `libqjs.so` at packaging time or bundling `deno`/`node`.
 - **Supply chain:** the update checksum comes from the same GitHub release as the file; it catches damage, not a compromised release.
+- **Google login in the WebView:** Google may refuse sign-in from an embedded browser ("This browser or app may not be secure") even with Chrome's user agent; WebView still sends `X-Requested-With`. Fallback: import a cookies.txt. Not tested yet.
 
 ## Open decisions
 - Retry extraction once when `n challenge solving failed` appears? (recommended)
 - Health check + rollback after a yt-dlp update? (recommended before the first release)
 - Phase 3 theme: wait for Stitch designs (Phase 0) or start from brand-color Material 3 defaults?
-- How to handle the 16 KB FFmpeg problem (see 2026-12).
+- How to handle the 16 KB FFmpeg problem (see 2026-12). Still open after Phase 5, before the first release.
+- Release signing key for GitHub Releases: created and kept by the developer (`keystore.properties`).
 
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Cookies: one encrypted store (Tink AES-256-GCM, Keystore-wrapped keyset without unlock), per-site profiles, a plain copy per yt-dlp run. |
+| 2026-12-05 | Extraction uses `--dump-single-json --flat-playlist --no-playlist`; playlists are picked per entry with one height limit for all. |
+| 2026-12-05 | SponsorBlock removes `sponsor,selfpromo,interaction` only (intros and outros stay), YouTube only, off by default. |
+| 2026-12-05 | Parallel video + audio is an opt-in experiment (Settings → Engine), with the normal run as fallback. |
+| 2026-12-05 | Release APKs without the developer's key are named `-unsigned` (for F-Droid); `-Pufuq.debugSignedRelease=true` only for phone tests. |
 | 2026-12 | Package `io.github.nawat_org.ufuq`: the app lives under the GitHub organization `NAWAT-ORG` (lowercase, hyphen as underscore), repo `NAWAT-ORG/ufuq`. Earlier names: `io.github.Anas.ufuq`, then `io.github.anas.ufuq`. Publisher stays "New Horizons". |
 | 2026-12 | 16 KB check: the 5 libwebp/libsharpyuv libraries are known upstream exceptions (allowlist); any other unaligned 64-bit library fails. |
 | 2026-12 | Code hosted at `github.com/qugoba/UFUQ` (public) for now; the package keeps `io.github.nawat_org.ufuq` because the repo is meant to move to NAWAT-ORG. |
@@ -40,6 +47,39 @@ release; not to be fixed in other sessions.
 | 2026-11-30 | `--fragment-retries 10` instead of `infinite`. |
 | 2026-11-30 | Wi-Fi lock `HIGH_PERF` on API 29–33 only. |
 | 2026-11-30 | GPL-3.0 `LICENSE` and README added. |
+
+## 2026-12-05 — Phase 5 (cookies, playlists, SponsorBlock, parallel streams, release)
+- **Cookies (§6F):** Settings → Cookies (Stitch 07): profiles with switch, long-press to remove,
+  "Add cookies" menu (Login with browser, Import cookies.txt), Clear all (also the WebView's
+  cookies), the one-time warning before the first add. The login screen is the app's only WebView:
+  JavaScript on, no file/content access, only http(s) navigation, Chrome's user agent (WebView's
+  without `; wv` and `Version/4.0`), destroyed on exit; it shows the page's host. "Done" reads the
+  site's addresses with `CookieManager.getCookie` and fills the missing fields as SPEC §6F.1 says.
+- **Login required:** a picker error that matches `LoginRequired` (yt-dlp's "--cookies" advice,
+  "Sign in to confirm", private, members-only, age) shows Stitch 02-login-required with "Add
+  cookies", which opens the Cookies screen offering a login to that site (from the share sheet, the
+  app opens on it). Failed downloads with such an error show "Add cookies" next to Retry.
+- **Playlists:** extraction now prints one JSON (`-J --flat-playlist`); a playlist opens the
+  playlist picker: all entries selected, Select all, Video (Best/1080/720/480/360, H.264 first) or
+  Audio (original/MP3/M4A/Opus/FLAC), SponsorBlock and vault switches, "Download N". Each entry is
+  its own task.
+- **SponsorBlock:** "Skip sponsors" switch in the picker for YouTube links, remembered; Room 2 → 3
+  adds `sponsorBlock` (auto-migration, `schemas/…/3.json`).
+- **Parallel video + audio (§6I.4):** opt-in; built from source as SPEC describes, not run on a
+  device yet. The file name the merge run expects (`<name>.f<id>.<ext>` in `temp:`) was checked
+  against yt-dlp's source (`YoutubeDL.process_info`), not by running it.
+- **Release:** `assembleRelease` with R8 builds: arm64 63 MB (debug 82 MB). `proguard-rules.pro`
+  keeps youtubedl-android and Jackson and silences Commons Compress' optional codecs; R8 reported no
+  missing classes. Signing from `keystore.properties`, otherwise `-unsigned` names. F-Droid
+  metadata in `fastlane/metadata/android/` (English and Arabic; no screenshots or icon yet).
+- **Backups** now also exclude `app_webview/` (the login WebView's cookie store).
+- Unit tests 130/130 (new: Netscape format and sites, encrypted store with merge-back and lost key,
+  login errors, playlist parsing and selectors, SponsorBlock/stream options, parallel progress,
+  Chrome user agent). Lint 0 errors (11 warnings, as before). 16 KB check: only the known libwebp
+  exceptions, debug and release.
+- **Not tested on a device:** everything above, including whether the R8 build runs (reflection in
+  youtubedl-android), Google/Instagram logins in the WebView, cookies with members-only or
+  age-restricted videos, a real playlist, SponsorBlock cuts, and the parallel download.
 
 ## 2026-12-04 — Phase 3 (Home screen, deprecations)
 - **Deprecated APIs replaced** (Material3 1.5.0, androidx.hilt 1.4.0); signatures checked against the

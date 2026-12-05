@@ -62,6 +62,11 @@ class ExtractionCache(
         return synchronized(this) { entryFor(url) }.result.await()
     }
 
+    /** Drops finished results, e.g. after cookies changed; running extractions go on. */
+    fun clearFinished() {
+        synchronized(this) { entries.values.removeAll { it.result.isCompleted } }
+    }
+
     private fun entryFor(url: MediaUrl): Entry {
         val key = url.value
         entries[key]?.let { entry ->

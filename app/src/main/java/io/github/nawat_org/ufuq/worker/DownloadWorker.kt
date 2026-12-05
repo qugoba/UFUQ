@@ -12,7 +12,9 @@ import androidx.work.WorkerParameters
 import com.yausername.youtubedl_android.YoutubeDLException
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import io.github.nawat_org.ufuq.data.cookies.CookieStore
 import io.github.nawat_org.ufuq.data.engine.DownloadCommand
+import io.github.nawat_org.ufuq.data.engine.ParallelProgress
 import io.github.nawat_org.ufuq.data.engine.ProcessTreeKiller
 import io.github.nawat_org.ufuq.data.engine.YoutubeDLWrapper
 import io.github.nawat_org.ufuq.data.engine.YtDlpEvent
@@ -31,8 +33,12 @@ import io.github.nawat_org.ufuq.domain.model.DownloadPhase
 import io.github.nawat_org.ufuq.domain.model.DownloadStatus
 import io.github.nawat_org.ufuq.domain.model.DownloadTask
 import io.github.nawat_org.ufuq.domain.model.MediaUrl
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -65,6 +71,7 @@ class DownloadWorker @AssistedInject constructor(
     private val wifiLock: WifiLockController,
     private val killer: ProcessTreeKiller,
     private val settings: SettingsStore,
+    private val cookies: CookieStore,
 ) : CoroutineWorker(context, params) {
 
     private val taskId: String? get() = inputData.getString(KEY_TASK_ID)
@@ -116,16 +123,29 @@ class DownloadWorker @AssistedInject constructor(
             } else {
                 engine.newRequest(MediaUrl.parse(task.url) ?: return fail(task, "Invalid URL"))
             }
-            DownloadCommand.options(
-                formatSelector = task.formatSelector,
-                audioFormat = task.audioFormat,
-                tempDir = workspace.tempDir(id).absolutePath,
-                outputDir = workspace.outputDir(id).absolutePath,
-                infoJsonPath = infoJson?.absolutePath,
-                useAria2c = settings.useAria2c.first() && !DownloadCommand.isYouTube(task.url),
-            ).forEach { option -> option.value?.let { request.addOption(option.name, it) } ?: request.addOption(option.name) }
+            val useAria2c = settings.useAria2c.first() && !DownloadCommand.isYouTube(task.url)
+            request.addAll(
+                DownloadCommand.options(
+                    formatSelector = task.formatSelector,
+                    audioFormat = task.audioFormat,
+                    tempDir = workspace.tempDir(id).absolutePath,
+                    outputDir = workspace.outputDir(id).absolutePath,
+                    infoJsonPath = infoJson?.absolutePath,
+                    useAria2c = useAria2c,
+                    // SponsorBlock only knows YouTube videos.
+                    sponsorBlock = task.sponsorBlock && DownloadCommand.isYouTube(task.url),
+                ),
+            )
 
-            runYtDlp(task, request, startStatus)
+            // Cookies only for a site the user added them for (§6F.3); one copy serves every run.
+            cookies.withCookieFile(task.url) { cookieFile ->
+                cookieFile?.let { request.addOption("--cookies", it.absolutePath) }
+                val pair = DownloadCommand.parallelPair(task.formatSelector)
+                if (infoJson != null && pair != null && settings.parallelStreams.first()) {
+                    downloadStreamsInParallel(task, workspace, infoJson, pair, cookieFile, useAria2c)
+                }
+                runYtDlp(task, request, startStatus)
+            }
 
             val file = workspace.finishedFile(id) ?: return fail(task, "yt-dlp finished without producing a file")
             if (task.toVault) {
@@ -166,7 +186,42 @@ class DownloadWorker @AssistedInject constructor(
         }
     }
 
-    private suspend fun runYtDlp(task: DownloadTask, request: com.yausername.youtubedl_android.YoutubeDLRequest, startStatus: DownloadStatus) {
+    /**
+     * Experimental (§6I.4): video and audio download at the same time, each into the file name the
+     * merge run expects, so the normal run afterwards only merges. Best effort: if a stream fails,
+     * the normal run downloads it again from where it stopped. Stops (pause, cancel) still end the task.
+     */
+    private suspend fun downloadStreamsInParallel(
+        task: DownloadTask,
+        workspace: TaskWorkspace,
+        infoJson: File,
+        pair: Pair<String, String>,
+        cookieFile: File?,
+        useAria2c: Boolean,
+    ) {
+        val combined = ParallelProgress()
+        coroutineScope {
+            pair.toList().mapIndexed { index, formatId ->
+                async {
+                    val request = engine.newRequest()
+                    request.addAll(DownloadCommand.streamOptions(formatId, workspace.tempDir(task.id).absolutePath, infoJson.absolutePath, useAria2c))
+                    cookieFile?.let { request.addOption("--cookies", it.absolutePath) }
+                    try {
+                        engine.execute(request) { line ->
+                            val event = YtDlpOutputParser.parse(line) as? YtDlpEvent.Progress ?: return@execute
+                            progressStore.onEvent(task.id, combined.update(index, event))
+                        }
+                        true
+                    } catch (e: YoutubeDLException) {
+                        Log.w(TAG, "Parallel stream failed; the normal run continues it")
+                        false
+                    }
+                }
+            }.awaitAll()
+        }
+    }
+
+    private suspend fun runYtDlp(task: DownloadTask, request: YoutubeDLRequest, startStatus: DownloadStatus) {
         val events = Channel<YtDlpEvent>(Channel.UNLIMITED)
         coroutineScope {
             val consumer = launch {
@@ -246,6 +301,10 @@ class DownloadWorker @AssistedInject constructor(
         notifications.cancel(task.id)
         notifications.showFailed(task.id, task.title, message, task.toVault)
         return Result.success()
+    }
+
+    private fun YoutubeDLRequest.addAll(options: List<DownloadCommand.Option>) {
+        options.forEach { option -> option.value?.let { addOption(option.name, it) } ?: addOption(option.name) }
     }
 
     private fun killProcesses(task: DownloadTask) {

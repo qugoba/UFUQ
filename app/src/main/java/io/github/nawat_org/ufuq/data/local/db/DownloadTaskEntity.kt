@@ -26,6 +26,8 @@ data class DownloadTaskEntity(
     val errorMessage: String? = null,
     /** A vault download (§6H.5): the title is empty and there is no thumbnail URL. */
     @ColumnInfo(defaultValue = "0") val toVault: Boolean = false,
+    /** Cut sponsor segments with SponsorBlock (YouTube only, Phase 5). */
+    @ColumnInfo(defaultValue = "0") val sponsorBlock: Boolean = false,
 ) {
     fun toDomain() = DownloadTask(
         id = id,
@@ -42,5 +44,6 @@ data class DownloadTaskEntity(
         sizeBytes = sizeBytes,
         errorMessage = errorMessage,
         toVault = toVault,
+        sponsorBlock = sponsorBlock,
     )
 }

@@ -3,6 +3,7 @@ package io.github.nawat_org.ufuq.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.nawat_org.ufuq.data.cookies.CookieStore
 import io.github.nawat_org.ufuq.data.engine.EngineUpdateResult
 import io.github.nawat_org.ufuq.data.engine.EngineUpdateScheduler
 import io.github.nawat_org.ufuq.data.engine.YoutubeDLWrapper
@@ -34,6 +35,9 @@ data class SettingsUiState(
     val dynamicColor: Boolean = false,
     val historyEnabled: Boolean = true,
     val vaultAutoLock: VaultAutoLock = VaultAutoLock.IMMEDIATELY,
+    val parallelStreams: Boolean = false,
+    /** Sites with cookies (§6F.4). */
+    val cookieSites: Int = 0,
 )
 
 data class EngineState(val version: String? = null, val isUpdating: Boolean = false)
@@ -47,6 +51,7 @@ class SettingsViewModel @Inject constructor(
     private val engine: YoutubeDLWrapper,
     private val updater: EngineUpdateScheduler,
     private val historyCleaner: HistoryCleaner,
+    private val cookies: CookieStore,
 ) : ViewModel() {
 
     private val downloadSettings = combine(
@@ -64,14 +69,18 @@ class SettingsViewModel @Inject constructor(
 
     private val privacySettings = combine(settings.historyEnabled, settings.vaultAutoLock) { history, autoLock -> history to autoLock }
 
+    private val advancedSettings = combine(settings.parallelStreams, cookies.profiles) { parallel, profiles -> parallel to profiles.size }
+
     val uiState: StateFlow<SettingsUiState> =
-        combine(downloadSettings, otherSettings, privacySettings) { (height, audio, concurrent), other, (history, autoLock) ->
+        combine(downloadSettings, otherSettings, privacySettings, advancedSettings) { (height, audio, concurrent), other, (history, autoLock), (parallel, sites) ->
             other.copy(
                 defaultHeight = height,
                 defaultAudio = audio,
                 concurrentDownloads = concurrent,
                 historyEnabled = history,
                 vaultAutoLock = autoLock,
+                parallelStreams = parallel,
+                cookieSites = sites,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -83,7 +92,10 @@ class SettingsViewModel @Inject constructor(
 
     init {
         loadVersion()
+        viewModelScope.launch { cookies.refresh() }
     }
+
+    fun setParallelStreams(enabled: Boolean) = save { settings.setParallelStreams(enabled) }
 
     fun setDefaultHeight(height: Int?) = save { settings.setDefaultVideoHeight(height) }
 

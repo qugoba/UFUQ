@@ -2,6 +2,7 @@
 <!-- API 24–30 (fullBackupContent). Mirrors data_extraction_rules.xml, including the download database. -->
 <full-backup-content>
     <exclude domain="file" path="cookies/" />
+    <exclude domain="root" path="app_webview/" />
     <exclude domain="file" path="vault/" />
     <exclude domain="file" path="vault-tmp/" />
     <exclude domain="file" path="ytdlp-cache/" />

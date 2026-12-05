@@ -65,6 +65,7 @@ class DownloadRepositoryImpl @Inject constructor(
                 createdAt = now,
                 updatedAt = now,
                 toVault = request.toVault,
+                sponsorBlock = request.sponsorBlock,
             ),
         )
         workspace.create(id)

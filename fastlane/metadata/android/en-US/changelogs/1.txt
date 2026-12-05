@@ -1,0 +1,1 @@
+First release: downloads with quality choice, share sheet, queue and history, encrypted vault, cookies, playlists and SponsorBlock.

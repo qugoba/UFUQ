@@ -211,4 +211,77 @@
     <string name="picker_height_fps">%1$dp%2$d</string>
     <string name="picker_kbps">%1$d kbps</string>
     <string name="thumbnail">Thumbnail</string>
+
+    <!-- Phase 5: cookies (SPEC §6F, Stitch 07 and 02-login-required) -->
+    <string name="settings_cookies">Cookies</string>
+    <string name="settings_cookies_none">No sites</string>
+    <string name="cookies_title">Cookies</string>
+    <string name="cookies_add">Add cookies</string>
+    <string name="cookies_login">Login with browser</string>
+    <string name="cookies_import">Import cookies.txt</string>
+    <string name="cookies_clear_all">Clear all cookies</string>
+    <string name="cookies_clear_all_title">Clear all cookies?</string>
+    <string name="cookies_clear_all_body">Downloads that need a login will stop working until you add cookies again. The in-app browser is signed out too.</string>
+    <string name="cookies_cleared">Cookies cleared</string>
+    <string name="cookies_empty_title">No cookies</string>
+    <string name="cookies_empty_body">Add cookies to download what needs your login: private, members-only or age-restricted videos.</string>
+    <string name="cookies_profile_details">%1$s · imported %2$s</string>
+    <string name="cookies_remove_title">Remove cookies for %1$s?</string>
+    <string name="cookies_remove_body">Downloads from this site will no longer use your login.</string>
+    <string name="cookies_remove_hint">Long-press a site to remove it.</string>
+    <string name="cookies_warning_title">Cookies are like passwords</string>
+    <string name="cookies_warning_body">Anyone with these cookies can use your account. Ufuq keeps them encrypted on this phone and never shares them.\n\nUse only your own accounts. YouTube may limit or flag accounts used this way, so a second account is safer. Cookies expire: when downloads start failing, log in again.</string>
+    <string name="cookies_warning_accept">I understand</string>
+    <string name="cookies_import_failed">That file isn\'t a cookies.txt file</string>
+    <string name="cookies_saved">Cookies saved for %1$s</string>
+    <string name="cookies_suggested">%1$s needs a login</string>
+    <string name="cookies_suggested_action">Log in to %1$s</string>
+    <string name="cookies_choose_site">Log in to</string>
+    <string name="cookies_other_site">Other site…</string>
+    <string name="cookies_other_site_title">Site address</string>
+    <string name="cookies_other_site_hint">https://example.com/login</string>
+    <string name="cookies_login_title">Log in to %1$s</string>
+    <string name="cookies_login_done">Done</string>
+    <string name="cookies_login_none">No cookies yet. Log in first, then tap Done.</string>
+    <string name="login_required_title">Login required</string>
+    <string name="login_required_body">This video needs a signed-in account. Add cookies for this site to continue.</string>
+    <string name="login_required_action">Add cookies</string>
+    <string name="action_remove">Remove</string>
+    <plurals name="cookies_count">
+        <item quantity="one">%d cookie</item>
+        <item quantity="other">%d cookies</item>
+    </plurals>
+    <plurals name="cookies_sites">
+        <item quantity="one">%d site</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+    <plurals name="cookies_imported">
+        <item quantity="one">Cookies imported for %d site</item>
+        <item quantity="other">Cookies imported for %d sites</item>
+    </plurals>
+
+    <!-- Phase 5: playlists, SponsorBlock, parallel streams -->
+    <string name="playlist_select_all">Select all</string>
+    <string name="playlist_quality_best">Best</string>
+    <string name="playlist_unavailable">Untitled</string>
+    <plurals name="playlist_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="playlist_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="playlist_download">
+        <item quantity="one">Download %d</item>
+        <item quantity="other">Download %d</item>
+    </plurals>
+    <plurals name="playlist_enqueued">
+        <item quantity="one">%d download added to the queue</item>
+        <item quantity="other">%d downloads added to the queue</item>
+    </plurals>
+    <string name="picker_sponsorblock">Skip sponsors</string>
+    <string name="picker_sponsorblock_note">Cuts sponsor and self-promotion segments (SponsorBlock)</string>
+    <string name="settings_parallel">Parallel video and audio</string>
+    <string name="settings_parallel_summary">Experimental: download both streams at once, then merge</string>
 </resources>

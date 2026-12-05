@@ -9,6 +9,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import com.yausername.youtubedl_android.YoutubeDLException
 import dagger.hilt.android.HiltAndroidApp
+import io.github.nawat_org.ufuq.data.cookies.CookieStore
 import io.github.nawat_org.ufuq.data.engine.EngineUpdateScheduler
 import io.github.nawat_org.ufuq.data.engine.YoutubeDLWrapper
 import io.github.nawat_org.ufuq.data.local.db.DownloadTaskDao
@@ -67,6 +68,9 @@ class UfuqApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var vaultSaver: VaultSaver
 
+    @Inject
+    lateinit var cookies: CookieStore
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -75,6 +79,8 @@ class UfuqApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         notifications.createChannels()
+        // Plain cookie copies of runs killed with the process (§6F.2). Before any download starts.
+        cookies.deleteLeftoverCopies()
         // Delete working folders of tasks that finished, failed or are gone (§6D.3).
         applicationScope.launch(Dispatchers.IO) {
             val keep = downloadTasks.idsWithStatus(DownloadStatus.KEEPS_FILES.map { it.name }).toSet()

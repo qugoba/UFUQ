@@ -1,6 +1,7 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
 import com.android.build.api.variant.FilterConfiguration
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -43,6 +44,15 @@ abstract class CopyNamedApks : DefaultTask() {
     }
 }
 
+// GitHub Releases are signed with the developer's key from keystore.properties (never committed):
+// storeFile, storePassword, keyAlias, keyPassword. Without it the release APKs are unsigned, which is
+// what F-Droid wants (it builds and signs them itself). `-Pufuq.debugSignedRelease=true` signs a
+// release build with the debug key, only to try R8 builds on a phone.
+val releaseKeystore: Properties? = rootProject.file("keystore.properties").takeIf { it.isFile }?.let { file ->
+    Properties().apply { file.inputStream().use(::load) }
+}
+val debugSignedRelease = providers.gradleProperty("ufuq.debugSignedRelease").orNull == "true"
+
 android {
     namespace = "io.github.nawat_org.ufuq"
     compileSdk {
@@ -81,11 +91,27 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystore.getProperty("storeFile"))
+                storePassword = releaseKeystore.getProperty("storePassword")
+                keyAlias = releaseKeystore.getProperty("keyAlias")
+                keyPassword = releaseKeystore.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = when {
+                releaseKeystore != null -> signingConfigs.getByName("release")
+                debugSignedRelease -> signingConfigs.getByName("debug")
+                else -> null
+            }
         }
     }
 
@@ -116,7 +142,15 @@ androidComponents {
             apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
             loader.set(variant.artifacts.getBuiltArtifactsLoader())
             versionName.set(variant.outputs.first().versionName.map { it ?: "0" })
-            suffix.set(if (variant.buildType == "release") "" else "-${variant.buildType}")
+            // Unsigned or debug-signed release APKs say so, so they're never published by mistake.
+            suffix.set(
+                when {
+                    variant.buildType != "release" -> "-${variant.buildType}"
+                    releaseKeystore != null -> ""
+                    debugSignedRelease -> "-debugsigned"
+                    else -> "-unsigned"
+                },
+            )
             outputDir.set(layout.buildDirectory.dir("outputs/named-apk/${variant.name}"))
         }
     }

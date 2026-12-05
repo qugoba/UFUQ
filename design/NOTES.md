@@ -62,8 +62,8 @@ other screens follow it when their phase step is built.
   listed until cleared. "Enable history" turns it back on; "Privacy settings" opens Settings.
 
 ## Settings (Phase 3, step 3)
-- **Sections:** Downloads, Engine, Privacy, Appearance and About. Stitch's Cookies section comes
-  with Phase 5.
+- **Sections:** Downloads, Engine, Privacy, Cookies, Appearance and About. Engine also has the
+  experimental "Parallel video and audio" switch (Phase 5).
 - **Privacy:** Save history (turning it off asks, with "Also clear existing history"), Clear
   history (with "Also delete the files") and Vault auto-lock (immediately, 1 or 5 minutes).
   Stitch's "Biometric unlock" switch is left out: the system prompt offers the fingerprint and the
@@ -103,6 +103,29 @@ other screens follow it when their phase step is built.
 - **Queue:** vault downloads show "Private download" and a lock instead of the title and thumbnail;
   one waiting for the vault shows "Unlock the vault to finish saving" with "Open vault".
 
+## Cookies (Phase 5)
+- **Stitch 07** as designed: profile cards (letter avatar, site, "14 cookies · imported …", switch),
+  the "Add cookies" extended FAB with its menu, and the outlined "Clear all cookies" (red text).
+  The site letter is used for every site; Stitch's globe icon for other sites isn't.
+- **Not in Stitch:** long-press a site to remove it (a hint says so under the list); an empty state;
+  a card "<site> needs a login" with "Log in to <site>" when opened from a login error; the site
+  list (YouTube, Instagram, Facebook, X, TikTok, Other site…) and the address dialog.
+- **Warning dialog:** Stitch's title and text, plus SPEC §6F.5's points (own accounts, YouTube may
+  flag accounts, cookies expire), before the first login or import only.
+- **Login screen:** close button, "Log in to <site>" with the page's host under it, "Done".
+- **Login required** (Stitch 02-login-required): lock in a circle, "Login required", the text,
+  "Add cookies" and "Cancel", inside the picker sheet.
+- **Icons:** `ic_add` drawn by hand (the standard plus); the lock, folder and open-in-new icons
+  stand in for `lock_person`, `security`, `upload_file` and `captive_portal`.
+
+## Playlist picker (Phase 5, not in Stitch)
+- Same sheet as the format picker: playlist thumbnail (first entry's), title, "uploader · N videos";
+  "Select all" with a three-state box and "N selected"; a scrolling list of numbered entries with
+  checkboxes and durations; Video/Audio segments; quality or format as chips; the SponsorBlock and
+  vault switches; "Download N".
+- **Skip sponsors** (format and playlist pickers, YouTube only): a switch row like the vault's,
+  with the movie icon.
+
 ## Icons
 Material Symbols Rounded from `google/material-design-icons` (Apache 2.0), downloaded with the
 developer's OK on 2026-12-05: arrow_back, chevron_right, search, share, open_in_new, check,
@@ -113,8 +136,8 @@ downloading, call_merge, pause_circle, system_update, folder_open. Directional o
 - **Loading:** Stitch's placeholders for thumbnail and title, plus a line that extraction can take
   a while (it took over a minute on a slow connection; see docs/PROGRESS.md).
 - **Error:** the error card with "Try again" as in Stitch; yt-dlp's message is shown below it.
-- **Omitted toggles:** "embed thumbnail" (always on for now, per SPEC §6A.2) and "SponsorBlock"
-  (Phase 5). They are left out rather than shown disabled.
+- **Omitted toggle:** "embed thumbnail" (always on, per SPEC §6A.2). SponsorBlock came with Phase 5
+  as "Skip sponsors", shown for YouTube links only.
 - **Save to encrypted vault** (not in Stitch): a switch row with the lock icon above Download, shown
   only once the vault is set up, in Home's picker and the share sheet.
 - **Video list:** one option per height; H.264 is preferred so video and audio merge into MP4

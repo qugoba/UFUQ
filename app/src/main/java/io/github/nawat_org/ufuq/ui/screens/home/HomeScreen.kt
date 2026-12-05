@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -76,11 +77,13 @@ fun HomeRoute(
     onOpenSettings: () -> Unit,
     sharedUrl: String? = null,
     onSharedUrlShown: () -> Unit = {},
+    onAddCookies: (site: String) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val recent by viewModel.recentDownloads.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
     val enqueuedText = stringResource(R.string.enqueued_message)
     val enqueueFailedText = stringResource(R.string.enqueue_failed)
@@ -105,6 +108,8 @@ fun HomeRoute(
         viewModel.eventFlow.collect { event ->
             when (event) {
                 HomeEvent.Enqueued -> snackbar.showSnackbar(enqueuedText)
+                is HomeEvent.PlaylistEnqueued ->
+                    snackbar.showSnackbar(resources.getQuantityString(R.plurals.playlist_enqueued, event.count, event.count))
                 is HomeEvent.EnqueueFailed -> snackbar.showSnackbar(enqueueFailedText)
             }
         }
@@ -139,9 +144,17 @@ fun HomeRoute(
             isEnqueueing = state.isEnqueueing,
             onDismiss = viewModel::closePicker,
             onRetry = viewModel::openPicker,
-            onDownload = { selector, audioFormat, toVault ->
+            onDownload = { choice ->
                 askForNotificationsIfNeeded()
-                viewModel.download(selector, audioFormat, toVault)
+                viewModel.download(choice)
+            },
+            onDownloadPlaylist = { indexes, choice ->
+                askForNotificationsIfNeeded()
+                viewModel.downloadPlaylist(indexes, choice)
+            },
+            onAddCookies = { site ->
+                viewModel.closePicker()
+                onAddCookies(site)
             },
             vaultAvailable = state.vaultAvailable,
         )

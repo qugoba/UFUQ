@@ -2,6 +2,9 @@ package io.github.nawat_org.ufuq.data.engine
 
 import io.github.nawat_org.ufuq.domain.model.FormatItem
 import io.github.nawat_org.ufuq.domain.model.MediaInfo
+import io.github.nawat_org.ufuq.domain.model.MediaUrl
+import io.github.nawat_org.ufuq.domain.model.PlaylistEntry
+import io.github.nawat_org.ufuq.domain.model.PlaylistInfo
 import io.github.nawat_org.ufuq.domain.model.StreamKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -33,6 +36,40 @@ object YtDlpInfoParser {
             formats = formats.mapNotNull(::parseFormat),
         )
     }
+
+    /**
+     * The playlist in [json], or null if it describes a single video. Entries without a usable
+     * http(s) link or info of their own are left out.
+     *
+     * @throws IllegalArgumentException if [json] is not a JSON object.
+     */
+    fun parsePlaylist(json: String): PlaylistInfo? {
+        val root = Json.parseToJsonElement(json).jsonObject
+        val type = root.string("_type")
+        if (type != "playlist" && type != "multi_video") return null
+        val entries = (root["entries"] as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty().mapNotNull { entry ->
+            val url = (entry.string("webpage_url") ?: entry.string("url"))?.let(MediaUrl::parse)?.value
+            // Entries yt-dlp already extracted carry their formats; flat ones only a link.
+            val infoJson = if (entry["formats"] is JsonArray || entry.string("format_id") != null) entry.toString() else null
+            if (url == null && infoJson == null) return@mapNotNull null
+            PlaylistEntry(
+                title = entry.string("title").orEmpty(),
+                url = url,
+                durationSeconds = entry.number("duration"),
+                thumbnailUrl = entry.string("thumbnail") ?: lastThumbnail(entry),
+                infoJson = infoJson,
+            )
+        }
+        return PlaylistInfo(
+            title = root.string("title").orEmpty(),
+            uploader = root.string("uploader") ?: root.string("channel"),
+            entries = entries,
+        )
+    }
+
+    // Flat entries list thumbnails smallest first.
+    private fun lastThumbnail(entry: JsonObject): String? =
+        (entry["thumbnails"] as? JsonArray)?.filterIsInstance<JsonObject>()?.lastOrNull { it.string("url") != null }?.string("url")
 
     private fun parseFormat(format: JsonObject): FormatItem? {
         val formatId = format.string("format_id") ?: return null

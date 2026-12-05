@@ -20,4 +20,23 @@ class ExtractedMedia(
     val info: MediaInfo,
     val rawInfoJson: String,
     val extractedAtMillis: Long = System.currentTimeMillis(),
+    /** Set when the link is a playlist; [info] then describes the playlist and has no formats. */
+    val playlist: PlaylistInfo? = null,
+)
+
+/** A playlist read with `--flat-playlist`: titles and links, without formats (Phase 5). */
+data class PlaylistInfo(
+    val title: String,
+    val uploader: String?,
+    val entries: List<PlaylistEntry>,
+)
+
+data class PlaylistEntry(
+    val title: String,
+    /** The entry's own page, or null when yt-dlp gave none (then [infoJson] is set). */
+    val url: String?,
+    val durationSeconds: Double?,
+    val thumbnailUrl: String?,
+    /** The entry's full info JSON when yt-dlp already extracted it (e.g. posts with several videos). */
+    val infoJson: String?,
 )
