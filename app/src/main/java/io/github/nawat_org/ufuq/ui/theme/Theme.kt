@@ -9,7 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import io.github.nawat_org.ufuq.R
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -30,6 +33,12 @@ data class Dimens(
     /** Thumbnails inside 16 dp cards use 12 dp so the corners stay concentric (DESIGN.md, Shapes). */
     val thumbnailCorner: Dp = 12.dp,
     val progressHeight: Dp = 4.dp,
+    /** Queue cards have buttons beside the title, so their thumbnail is smaller (Stitch: w-24). */
+    val queueThumbnailWidth: Dp = 96.dp,
+    /** The box around an empty state's icon (Stitch: w-32). */
+    val emptyIllustration: Dp = 128.dp,
+    val emptyIcon: Dp = 56.dp,
+    val chipIcon: Dp = 16.dp,
 )
 
 val LocalDimens = staticCompositionLocalOf { Dimens() }
@@ -43,15 +52,24 @@ private val UfuqShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
+// IBM Plex Sans Arabic (OFL, third_party/ibm-plex-sans-arabic/), which also covers Latin. Only the
+// two weights the type scale uses are bundled; see design/NOTES.md.
+private val PlexSansArabic = FontFamily(
+    Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
+)
+
 // DESIGN.md type scale: Material 3 sizes with semibold (600) titles, headlines and labels, and
-// tabular figures in body and label text so live percentages and speeds don't jitter. The font
-// stays the system font (Roboto, and Noto for Arabic) instead of IBM Plex Sans Arabic; see
-// design/NOTES.md.
+// tabular figures in body and label text so live percentages and speeds don't jitter.
 private val UfuqTypography = Typography().run {
-    fun TextStyle.semibold() = copy(fontWeight = FontWeight.SemiBold)
-    fun TextStyle.tabular() = copy(fontFeatureSettings = "tnum")
+    fun TextStyle.plex() = copy(fontFamily = PlexSansArabic)
+    fun TextStyle.semibold() = plex().copy(fontWeight = FontWeight.SemiBold)
+    fun TextStyle.tabular() = plex().copy(fontFeatureSettings = "tnum")
     copy(
+        displayLarge = displayLarge.plex(),
+        displayMedium = displayMedium.plex(),
         displaySmall = displaySmall.semibold(),
+        headlineLarge = headlineLarge.plex(),
         headlineMedium = headlineMedium.semibold(),
         headlineSmall = headlineSmall.semibold(),
         titleLarge = titleLarge.semibold(),
@@ -62,7 +80,7 @@ private val UfuqTypography = Typography().run {
         bodySmall = bodySmall.tabular(),
         labelLarge = labelLarge.semibold().tabular(),
         labelMedium = labelMedium.semibold().tabular(),
-        labelSmall = labelSmall.tabular(),
+        labelSmall = labelSmall.semibold().tabular(),
     )
 }
 
