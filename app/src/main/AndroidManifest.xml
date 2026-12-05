@@ -39,6 +39,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Share interceptor (Phase 4): the format picker over the app a link was shared from.
+             An empty taskAffinity keeps it out of Ufuq's own task, so the other app stays behind it. -->
+        <activity
+            android:name=".ui.share.ShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Ufuq.Share">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Pause, resume and cancel buttons in download notifications. -->
         <receiver
             android:name=".worker.DownloadActionReceiver"

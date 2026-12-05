@@ -72,7 +72,12 @@ import io.github.nawat_org.ufuq.ui.components.statusLabel
 import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 
 @Composable
-fun HomeRoute(onOpenSettings: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeRoute(
+    onOpenSettings: () -> Unit,
+    sharedUrl: String? = null,
+    onSharedUrlShown: () -> Unit = {},
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val recent by viewModel.recentDownloads.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -88,6 +93,12 @@ fun HomeRoute(onOpenSettings: () -> Unit, viewModel: HomeViewModel = hiltViewMod
             viewModel.onClipboardChecked(text = null, looksLikeLink = clipboardLooksLikeLink(context))
         } else {
             viewModel.onClipboardChecked(text = readClipboard(context), looksLikeLink = false)
+        }
+    }
+    LaunchedEffect(sharedUrl) {
+        if (sharedUrl != null) {
+            viewModel.onSharedUrl(sharedUrl)
+            onSharedUrlShown()
         }
     }
     LaunchedEffect(Unit) {

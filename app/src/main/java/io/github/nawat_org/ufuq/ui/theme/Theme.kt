@@ -43,6 +43,8 @@ data class Dimens(
     val emptyIllustration: Dp = 128.dp,
     val emptyIcon: Dp = 56.dp,
     val chipIcon: Dp = 16.dp,
+    /** The share sheet's logo (Stitch 03-share-sheet). */
+    val shareLogo: Dp = 28.dp,
 )
 
 val LocalDimens = staticCompositionLocalOf { Dimens() }

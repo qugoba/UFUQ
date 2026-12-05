@@ -109,6 +109,25 @@ release; not to be fixed in other sessions.
 - Unit tests 98/98, Lint 0 errors. **Nothing from 2026-12-05 is checked on the phone yet** (font,
   Downloads, History, Settings, aria2c): the developer chose to test everything at the end.
 
+## 2026-12-05 — Phase 4 (share sheet)
+- **`ShareActivity`** (transparent, `ACTION_SEND` `text/plain`) shows the format picker over the app
+  a link was shared from, with Stitch 03's header ("Ufuq · Quick download") and an "Open app"
+  button. Extraction starts the moment the share arrives (§6I.2); after Download the sheet closes
+  with "Added to downloads" and WorkManager downloads in the background.
+- **Link from shared text:** `MediaUrl.find` takes the first http(s) word, without punctuation that
+  ends a sentence, since apps often share "title https://…". No link: a toast, and nothing opens.
+- **Task:** an empty `taskAffinity` plus `excludeFromRecents`, so the sheet never brings Ufuq's
+  own screens up behind it when the sharing app starts it in a new task.
+- **"Open app"** hands the link to `MainActivity`, which shows it on Home with the picker; the
+  extraction already running is reused. The extra is validated like any link (the activity is
+  exported).
+- **Notifications (API 33+):** asked at Download as on Home; the download waits for the answer so
+  the sheet doesn't close under the permission dialog.
+- Home and the share sheet now fill the picker through one `PickerLoader`.
+- Unit tests 100/100, Lint 0 errors. **Not checked on the phone yet** (left for the final test
+  round, with Phase 3): sharing from YouTube and a browser, the sheet over the other app in light,
+  dark and Arabic, Open app, and the permission dialog.
+
 ## 2026-12 — Before Phase 3
 - **Package renamed** to `io.github.anas.ufuq`, then to `io.github.nawat_org.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions, docs). Builds with an old id stay installed as separate apps until uninstalled.
 - **16 KB alignment check** (`scripts/check_16kb_alignment.py`, 64-bit libraries incl. those inside `lib*.zip.so`): 550 ELF files in the arm64-v8a and x86_64 APKs. Python, QuickJS, aria2c, `libffmpeg.so` itself and 107 of 112 FFmpeg libraries are aligned. **Not aligned (0x1000):** `libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` in `libffmpeg.zip.so`, in both 64-bit ABIs. `libavcodec.so.61` needs `libwebp.so` and `libwebpmux.so`, and `libffmpeg.so` needs `libavcodec`, so FFmpeg as a whole may fail to start on 16 KB devices (merging, thumbnail embedding, metadata). The armeabi-v7a APK is all 4 KB, which doesn't matter: 16 KB devices are 64-bit.

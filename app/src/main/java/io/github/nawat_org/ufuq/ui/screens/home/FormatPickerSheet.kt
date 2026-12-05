@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,7 +64,10 @@ import io.github.nawat_org.ufuq.ui.components.RemoteImage
 import io.github.nawat_org.ufuq.ui.components.size
 import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 
-/** The format picker (DESIGN_BRIEF §7C.2). It opens at once and shows progress while extraction runs. */
+/**
+ * The format picker (DESIGN_BRIEF §7C.2). It opens at once and shows progress while extraction runs.
+ * The share sheet (§7C.3) adds a [header] above it and a [footer] below it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormatPickerSheet(
@@ -72,6 +76,8 @@ fun FormatPickerSheet(
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
     onDownload: (formatSelector: String, audioFormat: AudioFormat?) -> Unit,
+    header: @Composable ColumnScope.() -> Unit = {},
+    footer: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Hidden and Expanded only: the sheet opens fully, never half-way.
     val sheetState = rememberBottomSheetState(
@@ -83,7 +89,7 @@ fun FormatPickerSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        FormatPickerContent(picker, isEnqueueing, onRetry, onDownload)
+        FormatPickerContent(picker, isEnqueueing, onRetry, onDownload, header, footer)
     }
 }
 
@@ -93,6 +99,8 @@ private fun FormatPickerContent(
     isEnqueueing: Boolean,
     onRetry: () -> Unit,
     onDownload: (String, AudioFormat?) -> Unit,
+    header: @Composable ColumnScope.() -> Unit = {},
+    footer: @Composable ColumnScope.() -> Unit = {},
 ) {
     val dimens = UfuqTheme.dimens
     Column(
@@ -103,12 +111,14 @@ private fun FormatPickerContent(
             .padding(bottom = dimens.spaceXl),
         verticalArrangement = Arrangement.spacedBy(dimens.spaceL),
     ) {
+        header()
         when (picker) {
             PickerState.Hidden -> Unit
             PickerState.Loading -> LoadingPicker()
             is PickerState.Failed -> FailedPicker(picker.details, onRetry)
             is PickerState.Loaded -> LoadedPicker(picker, isEnqueueing, onDownload)
         }
+        footer()
     }
 }
 

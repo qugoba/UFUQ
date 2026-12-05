@@ -3,10 +3,8 @@ package io.github.nawat_org.ufuq.ui.screens.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import io.github.nawat_org.ufuq.domain.model.AudioFormat
 import io.github.nawat_org.ufuq.domain.model.DownloadOptions
-import io.github.nawat_org.ufuq.domain.model.DownloadOptionsBuilder
 import io.github.nawat_org.ufuq.domain.model.DownloadProgress
 import io.github.nawat_org.ufuq.domain.model.DownloadTask
 import io.github.nawat_org.ufuq.domain.model.ExtractedMedia
@@ -14,7 +12,6 @@ import io.github.nawat_org.ufuq.domain.model.MediaExtractionException
 import io.github.nawat_org.ufuq.domain.model.MediaUrl
 import io.github.nawat_org.ufuq.domain.repository.DownloadRepository
 import io.github.nawat_org.ufuq.domain.usecase.EnqueueDownloadUseCase
-import io.github.nawat_org.ufuq.domain.usecase.FetchMediaInfoUseCase
 import io.github.nawat_org.ufuq.domain.usecase.PrefetchMediaInfoUseCase
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -25,7 +22,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -62,10 +58,9 @@ sealed interface HomeEvent {
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val prefetchMediaInfo: PrefetchMediaInfoUseCase,
-    private val fetchMediaInfo: FetchMediaInfoUseCase,
+    private val pickerLoader: PickerLoader,
     private val enqueueDownload: EnqueueDownloadUseCase,
     downloads: DownloadRepository,
-    private val settings: SettingsStore,
 ) : ViewModel() {
 
     private val state = MutableStateFlow(HomeUiState())
@@ -133,20 +128,15 @@ class HomeViewModel @Inject constructor(
         pickerJob?.cancel()
         state.update { it.copy(picker = PickerState.Loading) }
         pickerJob = viewModelScope.launch {
-            val picker = try {
-                val media = fetchMediaInfo(url.value)
-                val options = DownloadOptionsBuilder.build(media.info)
-                PickerState.Loaded(
-                    media = media,
-                    options = options,
-                    videoIndex = options.defaultVideoIndex(settings.defaultVideoHeight.first()),
-                    audioIndex = options.defaultAudioIndex(settings.defaultAudioFormat.first()),
-                )
-            } catch (e: MediaExtractionException) {
-                PickerState.Failed(e.message.orEmpty())
-            }
+            val picker = pickerLoader.load(url)
             state.update { it.copy(picker = picker) }
         }
+    }
+
+    /** "Open app" in the share sheet: show the shared link with its picker (already extracting). */
+    fun onSharedUrl(text: String) {
+        onUrlPasted(text)
+        if (state.value.isValidUrl) openPicker()
     }
 
     /** Closing the sheet stops waiting, not the extraction: the result stays cached for later. */

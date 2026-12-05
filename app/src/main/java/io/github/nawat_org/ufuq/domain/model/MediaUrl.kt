@@ -14,5 +14,17 @@ value class MediaUrl private constructor(val value: String) {
             val trimmed = input.trim()
             return if (HTTP_URL.matches(trimmed)) MediaUrl(trimmed) else null
         }
+
+        /**
+         * The first http(s) URL in shared text. Apps often share "title https://…" or put the link
+         * in a sentence, so words are checked one by one, without punctuation that ends a sentence.
+         */
+        fun find(text: String): MediaUrl? = text.split(WHITESPACE).firstNotNullOfOrNull { word ->
+            val start = word.indexOf("http", ignoreCase = true)
+            if (start < 0) null else parse(word.substring(start).trimEnd(*TRAILING_PUNCTUATION))
+        }
+
+        private val WHITESPACE = Regex("""\s+""")
+        private val TRAILING_PUNCTUATION = charArrayOf('.', ',', ';', ':', '!', '?', ')', ']', '>', '"', '\'', '،', '؛', '؟', '”', '’', '»')
     }
 }

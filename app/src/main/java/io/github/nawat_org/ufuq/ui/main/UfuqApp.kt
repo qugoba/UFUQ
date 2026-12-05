@@ -15,6 +15,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +44,9 @@ private enum class Destination(val route: String, @StringRes val label: Int, @Dr
 
 private const val SETTINGS_ROUTE = "settings"
 
+/** [sharedUrl]: a link from the share sheet's "Open app", shown on Home; [onSharedUrlShown] clears it. */
 @Composable
-fun UfuqApp() {
+fun UfuqApp(sharedUrl: String? = null, onSharedUrlShown: () -> Unit = {}) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
@@ -56,6 +58,10 @@ fun UfuqApp() {
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    LaunchedEffect(sharedUrl) {
+        if (sharedUrl != null && currentRoute != Destination.Home.route) openTab(Destination.Home.route)
     }
 
     Scaffold(
@@ -82,7 +88,13 @@ fun UfuqApp() {
         },
     ) { padding ->
         NavHost(navController, startDestination = Destination.Home.route, modifier = Modifier.padding(padding)) {
-            composable(Destination.Home.route) { HomeRoute(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }) }
+            composable(Destination.Home.route) {
+                HomeRoute(
+                    onOpenSettings = { navController.navigate(SETTINGS_ROUTE) },
+                    sharedUrl = sharedUrl,
+                    onSharedUrlShown = onSharedUrlShown,
+                )
+            }
             composable(Destination.Downloads.route) {
                 DownloadsRoute(
                     onOpenSettings = { navController.navigate(SETTINGS_ROUTE) },

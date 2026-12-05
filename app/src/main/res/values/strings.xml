@@ -93,6 +93,11 @@
     <string name="enqueued_message">Added to downloads</string>
     <string name="enqueue_failed">Couldn\'t add this download</string>
 
+    <!-- Share sheet (Phase 4) -->
+    <string name="share_quick_download">Quick download</string>
+    <string name="share_open_app">Open app</string>
+    <string name="share_no_link">No link found in the shared text</string>
+
     <!-- Task status -->
     <string name="status_queued">Queued</string>
     <string name="status_fetching">Fetching</string>

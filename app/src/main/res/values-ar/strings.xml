@@ -90,6 +90,11 @@
     <string name="enqueued_message">أُضيف إلى التنزيلات</string>
     <string name="enqueue_failed">تعذّرت إضافة هذا التنزيل</string>
 
+    <!-- Share sheet (Phase 4) -->
+    <string name="share_quick_download">تنزيل سريع</string>
+    <string name="share_open_app">فتح التطبيق</string>
+    <string name="share_no_link">لم يُعثر على رابط في النص المُشارَك</string>
+
     <!-- Task status -->
     <string name="status_queued">في الانتظار</string>
     <string name="status_fetching">جارٍ الجلب</string>

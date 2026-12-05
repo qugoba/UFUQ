@@ -73,6 +73,15 @@ other screens follow it when their phase step is built.
 - **Choices** (quality, audio format, theme) open a dialog with radio buttons.
 - **aria2c** is off by default and never used for YouTube (SPEC §6I.3).
 
+## Share sheet (Phase 4)
+- **Same picker as Home,** with Stitch 03's header (logo, "Ufuq", "Quick download") and "Open app"
+  below Download. The quality list isn't cut to 3 rows: it scrolls like Home's.
+- **Logo:** the launcher icon's two layers in a 28 dp rounded square, not a separate drawing.
+- **The scrim** is the bottom sheet's own; the window itself is transparent and has no dim of its
+  own, so the other app isn't dimmed twice.
+- **No link in the shared text:** a toast ("No link found…") instead of an empty sheet.
+- **After Download** the sheet closes with a toast, since there is no snackbar over another app.
+
 ## Icons
 Material Symbols Rounded from `google/material-design-icons` (Apache 2.0), downloaded with the
 developer's OK on 2026-12-05: arrow_back, chevron_right, search, share, open_in_new, check,

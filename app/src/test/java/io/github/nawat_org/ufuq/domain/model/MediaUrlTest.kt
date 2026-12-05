@@ -25,4 +25,20 @@ class MediaUrlTest {
         listOf("", "   ", "hello", "https://", "https:///path", "file:///etc/hosts", "ytsearch:cats", "javascript:alert(1)")
             .forEach { assertNull("should reject: $it", MediaUrl.parse(it)) }
     }
+
+    @Test
+    fun `finds the first link in shared text`() {
+        assertEquals("https://youtu.be/abc", MediaUrl.find("https://youtu.be/abc")?.value)
+        assertEquals("https://vm.tiktok.com/x/", MediaUrl.find("Watch this!\nhttps://vm.tiktok.com/x/ via app")?.value)
+        assertEquals("https://example.com/v?id=1", MediaUrl.find("شاهد هذا: https://example.com/v?id=1، رائع")?.value)
+        assertEquals("https://example.com/a", MediaUrl.find("(https://example.com/a).")?.value)
+        assertEquals("https://example.com/a", MediaUrl.find("«https://example.com/a»")?.value)
+        assertEquals("http://a.example/1", MediaUrl.find("ftp://x http://a.example/1 https://b.example/2")?.value)
+    }
+
+    @Test
+    fun `finds nothing without an http link`() {
+        listOf("", "hello world", "--exec=id", "ftp://example.com", "https:// broken", "javascript:alert(1)")
+            .forEach { assertNull("should find nothing: $it", MediaUrl.find(it)) }
+    }
 }
