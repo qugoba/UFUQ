@@ -13,10 +13,11 @@ other screens follow it when their phase step is built.
   `#E8743B`), copied role by role into `Color.kt`. Text/background pairs pass WCAG AA (lowest 5.70).
 - **Progress bars use primary, not dusk orange.** Stitch draws progress in `#E8743B`, which has only
   2.34:1 against the track (WCAG asks 3:1 for UI parts); primary has 4.88:1.
-- **Typography:** Material 3's sizes with semibold titles, headlines and labels and tabular figures,
-  as in DESIGN.md, but in the system font instead of IBM Plex Sans Arabic. Bundling the font adds a
-  file per weight to the APK, and downloadable fonts need Google Play services, which F-Droid users may not
-  have. Android renders Arabic with its own Noto fonts.
+- **Typography:** IBM Plex Sans Arabic, as in DESIGN.md, with Material 3's sizes, semibold titles,
+  headlines and labels, and tabular figures. Only Regular and SemiBold are bundled (`res/font/`,
+  ~480 KB from google/fonts; OFL in `third_party/ibm-plex-sans-arabic/`); labelSmall uses SemiBold
+  instead of Medium so no third weight is needed. Downloadable fonts aren't used: they need Google
+  Play services, which F-Droid users may not have. (Until 2026-12-05 the app used the system font.)
 - **Shapes:** medium 16 dp for cards and rows; thumbnails inside cards use 12 dp.
 - **Spacing:** `Dimens` in `Theme.kt` (`UfuqTheme.dimens`); screens don't use raw dp values.
 - **Dynamic Color:** not offered yet; it comes with the Settings screen (opt-in, default off).
@@ -37,6 +38,19 @@ other screens follow it when their phase step is built.
 - **Clipboard chip:** keeps its dismiss button (Stitch has none) so the chip can be hidden without
   pasting, and uses the `content_paste` icon instead of `content_paste_go` (one icon file less).
 - **URL field:** Stitch's placeholder ("Paste a video link") replaces the floating label.
+
+## Downloads (queue, Phase 3, step 3)
+- **What's listed:** unfinished and failed tasks, newest first. Completed and canceled tasks go to
+  History.
+- **Pause is disabled while merging or saving,** as in Stitch: stopping then would make yt-dlp start
+  that step again.
+- **Status line:** the chip already names the status, so the line leaves out "Downloading" and shows
+  percent, size, speed and time left; other phases (video, audio, merging) stay in the line.
+- **Icons:** only existing icon files are used: download, pause, error and lock in the chips;
+  Merging and Queued chips have no icon (Stitch: `call_merge`, `downloading`, `pause_circle`). The
+  empty state shows the download icon in a rounded box instead of Stitch's horizon drawing.
+- **Paused cards** show no progress bar: live progress is in memory only (SPEC §6E) and is gone
+  once the task stops.
 
 ## Format picker (Phase 3, step 2)
 - **Loading:** Stitch's placeholders for thumbnail and title, plus a line that extraction can take

@@ -44,6 +44,9 @@
     <string name="clipboard_link_found">Link found in clipboard — Download?</string>
     <string name="recent_downloads">Recent downloads</string>
     <string name="recent_empty">Downloads you start will appear here.</string>
+    <string name="downloads_empty_title">No downloads yet</string>
+    <string name="downloads_empty_body">Paste a link on Home to start</string>
+    <string name="action_go_home">Go to Home</string>
     <string name="enqueued_message">Added to downloads</string>
     <string name="enqueue_failed">Couldn\'t add this download</string>
 

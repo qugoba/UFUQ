@@ -27,6 +27,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.nawat_org.ufuq.R
+import io.github.nawat_org.ufuq.ui.screens.downloads.DownloadsRoute
 import io.github.nawat_org.ufuq.ui.screens.home.HomeRoute
 import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 
@@ -46,6 +47,15 @@ fun UfuqApp() {
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
 
+    // Switching tabs keeps each tab's state and doesn't grow the back stack.
+    fun openTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         // Each screen's own Scaffold handles the top inset; this one only makes room for the bottom bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -55,13 +65,7 @@ fun UfuqApp() {
                     Destination.entries.forEach { destination ->
                         NavigationBarItem(
                             selected = currentRoute == destination.route,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { openTab(destination.route) },
                             icon = { Icon(painterResource(destination.icon), contentDescription = null) },
                             label = { Text(stringResource(destination.label)) },
                             // Stitch: the active pill uses primary-container (design/DESIGN.md).
@@ -78,7 +82,12 @@ fun UfuqApp() {
         NavHost(navController, startDestination = Destination.Home.route, modifier = Modifier.padding(padding)) {
             composable(Destination.Home.route) { HomeRoute(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }) }
             // The other screens come in the next Phase 3 steps (docs/ROADMAP.md).
-            composable(Destination.Downloads.route) { ComingSoon(R.string.nav_downloads) }
+            composable(Destination.Downloads.route) {
+                DownloadsRoute(
+                    onOpenSettings = { navController.navigate(SETTINGS_ROUTE) },
+                    onGoHome = { openTab(Destination.Home.route) },
+                )
+            }
             composable(Destination.History.route) { ComingSoon(R.string.nav_history) }
             composable(Destination.Vault.route) { ComingSoon(R.string.nav_vault) }
             composable(SETTINGS_ROUTE) { ComingSoon(R.string.nav_settings) }

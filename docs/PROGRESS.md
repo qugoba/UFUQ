@@ -76,13 +76,25 @@ release; not to be fixed in other sessions.
 - Theme: Stitch's full light/dark schemes, semibold titles, tabular figures. Home and the format
   picker restyled to match (cards, quality rows, loading placeholders, error card). The status line
   now shows the percent while running and the size once completed.
-- Deviations (system font, progress in primary for contrast, clipboard chip dismiss) are in
-  `design/NOTES.md`.
+- Deviations (system font until 2026-12-05, progress in primary for contrast, clipboard chip
+  dismiss) are in `design/NOTES.md`.
 - **On the phone** (Poco X3, Arabic, dark, font scale 1.25): Home, the loading picker and the loaded
   picker match the Stitch layout. A 19 s YouTube video: extraction 6 s, the status line showed
   "Downloading · 0% · 1.0 KB of 629 KB · 550 KB/s · 00:01 left", then "Completed · 0.96 MB".
   The picker said "about 635 KB" for 240p (an estimate); the file came out at 0.96 MB, so the
   estimate for short videos can be well off. To check with a longer video.
+
+## 2026-12-05 — Phase 3 (font, Downloads screen)
+- **IBM Plex Sans Arabic** bundled (Regular and SemiBold from google/fonts, ~480 KB, OFL), as in
+  the Stitch design; the developer approved the download. Replaces the system font.
+- **Downloads tab (queue)** built from `design/screens/04-downloads*`: a card per unfinished or
+  failed task with a status chip, live progress, pause/resume, cancel and Retry, plus the empty
+  state. Details and deviations in `design/NOTES.md`.
+- **Size estimate (open):** progress byte counts are per stream, so the 629 KB seen while
+  downloading the test video was the video stream alone; the picker's "about 635 KB" covered video
+  and audio, so the video estimate was too low. The formats' size fields still need checking on the
+  phone.
+- Unit tests 90/90, Lint 0 errors (12 warnings). **Not yet checked on the phone** (disconnected).
 
 ## 2026-12 — Before Phase 3
 - **Package renamed** to `io.github.anas.ufuq`, then to `io.github.nawat_org.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions, docs). Builds with an old id stay installed as separate apps until uninstalled.

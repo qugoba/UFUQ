@@ -44,6 +44,9 @@
     <string name="clipboard_link_found">وُجد رابط في الحافظة — تنزيل؟</string>
     <string name="recent_downloads">آخر التنزيلات</string>
     <string name="recent_empty">ستظهر هنا التنزيلات التي تبدأها.</string>
+    <string name="downloads_empty_title">لا توجد تنزيلات بعد</string>
+    <string name="downloads_empty_body">الصق رابطًا في الرئيسية لتبدأ</string>
+    <string name="action_go_home">الذهاب إلى الرئيسية</string>
     <string name="enqueued_message">أُضيف إلى التنزيلات</string>
     <string name="enqueue_failed">تعذّرت إضافة هذا التنزيل</string>
 
