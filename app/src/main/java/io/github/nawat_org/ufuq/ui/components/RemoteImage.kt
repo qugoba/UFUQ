@@ -42,6 +42,9 @@ fun RemoteImage(url: String?, contentDescription: String?, modifier: Modifier = 
     }
 }
 
+/** Drops cached thumbnails, e.g. after Clear history (SPEC §6G). They are kept in memory only. */
+fun clearThumbnailCache() = ThumbnailCache.clear()
+
 private object ThumbnailCache {
     private const val MAX_BYTES = 3 * 1024 * 1024
     private const val MAX_WIDTH = 640
@@ -52,6 +55,8 @@ private object ThumbnailCache {
     }
 
     fun get(url: String): Bitmap? = memory.get(url)
+
+    fun clear() = memory.evictAll()
 
     suspend fun load(url: String): Bitmap? = withContext(Dispatchers.IO) {
         if (!url.startsWith("https://", ignoreCase = true) && !url.startsWith("http://", ignoreCase = true)) {

@@ -3,6 +3,9 @@ package io.github.nawat_org.ufuq.ui.screens.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
+import io.github.nawat_org.ufuq.data.vault.VaultManager
+import io.github.nawat_org.ufuq.data.vault.VaultState
 import io.github.nawat_org.ufuq.domain.model.AudioFormat
 import io.github.nawat_org.ufuq.domain.model.DownloadOptions
 import io.github.nawat_org.ufuq.domain.model.DownloadProgress
@@ -20,7 +23,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -44,6 +46,8 @@ data class HomeUiState(
     val clipboardLink: String? = null,
     val picker: PickerState = PickerState.Hidden,
     val isEnqueueing: Boolean = false,
+    /** The vault is set up, so the picker offers "Save to encrypted vault". */
+    val vaultAvailable: Boolean = false,
 ) {
     companion object {
         const val CLIPBOARD_UNREAD = ""
@@ -61,17 +65,22 @@ class HomeViewModel @Inject constructor(
     private val pickerLoader: PickerLoader,
     private val enqueueDownload: EnqueueDownloadUseCase,
     downloads: DownloadRepository,
+    settings: SettingsStore,
+    vault: VaultManager,
 ) : ViewModel() {
 
     private val state = MutableStateFlow(HomeUiState())
-    val uiState: StateFlow<HomeUiState> = state.asStateFlow()
+    val uiState: StateFlow<HomeUiState> = combine(state, vault.state) { ui, vaultState ->
+        ui.copy(vaultAvailable = vaultState == VaultState.LOCKED || vaultState == VaultState.UNLOCKED)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
 
     private val events = Channel<HomeEvent>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
 
     val recentDownloads: StateFlow<List<RecentDownload>> =
-        combine(downloads.tasks, downloads.progress) { tasks, progress ->
-            tasks.take(RECENT_COUNT).map { RecentDownload(it, progress[it.id]) }
+        // Hidden while history is paused (§6G).
+        combine(downloads.tasks, downloads.progress, settings.historyEnabled) { tasks, progress, historyEnabled ->
+            if (historyEnabled) tasks.take(RECENT_COUNT).map { RecentDownload(it, progress[it.id]) } else emptyList()
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private var prefetchJob: Job? = null
@@ -145,13 +154,13 @@ class HomeViewModel @Inject constructor(
         state.update { it.copy(picker = PickerState.Hidden) }
     }
 
-    fun download(formatSelector: String, audioFormat: AudioFormat?) {
+    fun download(formatSelector: String, audioFormat: AudioFormat?, toVault: Boolean) {
         val loaded = state.value.picker as? PickerState.Loaded ?: return
         if (state.value.isEnqueueing) return
         state.update { it.copy(isEnqueueing = true) }
         viewModelScope.launch {
             try {
-                enqueueDownload(loaded.media, formatSelector, audioFormat)
+                enqueueDownload(loaded.media, formatSelector, audioFormat, toVault)
                 state.update { it.copy(picker = PickerState.Hidden, url = "", isValidUrl = false) }
                 events.send(HomeEvent.Enqueued)
             } catch (e: MediaExtractionException) {

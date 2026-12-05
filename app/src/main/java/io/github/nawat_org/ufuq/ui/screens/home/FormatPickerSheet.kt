@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -33,6 +34,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -66,7 +68,8 @@ import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 
 /**
  * The format picker (DESIGN_BRIEF §7C.2). It opens at once and shows progress while extraction runs.
- * The share sheet (§7C.3) adds a [header] above it and a [footer] below it.
+ * The share sheet (§7C.3) adds a [header] above it and a [footer] below it. [vaultAvailable] shows
+ * "Save to encrypted vault" (SPEC §6H.1) once the vault is set up.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,7 +78,8 @@ fun FormatPickerSheet(
     isEnqueueing: Boolean,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
-    onDownload: (formatSelector: String, audioFormat: AudioFormat?) -> Unit,
+    onDownload: (formatSelector: String, audioFormat: AudioFormat?, toVault: Boolean) -> Unit,
+    vaultAvailable: Boolean = false,
     header: @Composable ColumnScope.() -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -89,7 +93,7 @@ fun FormatPickerSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        FormatPickerContent(picker, isEnqueueing, onRetry, onDownload, header, footer)
+        FormatPickerContent(picker, isEnqueueing, onRetry, onDownload, vaultAvailable, header, footer)
     }
 }
 
@@ -98,7 +102,8 @@ private fun FormatPickerContent(
     picker: PickerState,
     isEnqueueing: Boolean,
     onRetry: () -> Unit,
-    onDownload: (String, AudioFormat?) -> Unit,
+    onDownload: (String, AudioFormat?, Boolean) -> Unit,
+    vaultAvailable: Boolean = false,
     header: @Composable ColumnScope.() -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -116,7 +121,7 @@ private fun FormatPickerContent(
             PickerState.Hidden -> Unit
             PickerState.Loading -> LoadingPicker()
             is PickerState.Failed -> FailedPicker(picker.details, onRetry)
-            is PickerState.Loaded -> LoadedPicker(picker, isEnqueueing, onDownload)
+            is PickerState.Loaded -> LoadedPicker(picker, isEnqueueing, vaultAvailable, onDownload)
         }
         footer()
     }
@@ -195,7 +200,12 @@ private fun Thumbnail(url: String?, placeholderColor: Color = MaterialTheme.colo
 }
 
 @Composable
-private fun LoadedPicker(picker: PickerState.Loaded, isEnqueueing: Boolean, onDownload: (String, AudioFormat?) -> Unit) {
+private fun LoadedPicker(
+    picker: PickerState.Loaded,
+    isEnqueueing: Boolean,
+    vaultAvailable: Boolean,
+    onDownload: (String, AudioFormat?, Boolean) -> Unit,
+) {
     val dimens = UfuqTheme.dimens
     val options = picker.options
     val info = picker.media.info
@@ -203,6 +213,7 @@ private fun LoadedPicker(picker: PickerState.Loaded, isEnqueueing: Boolean, onDo
     var tab by rememberSaveable { mutableIntStateOf(if (options.video.isEmpty()) 1 else 0) }
     var videoIndex by rememberSaveable { mutableIntStateOf(picker.videoIndex) }
     var audioIndex by rememberSaveable { mutableIntStateOf(picker.audioIndex) }
+    var toVault by rememberSaveable { mutableStateOf(false) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
         Thumbnail(url = info.thumbnailUrl)
@@ -261,12 +272,14 @@ private fun LoadedPicker(picker: PickerState.Loaded, isEnqueueing: Boolean, onDo
         }
     }
 
+    if (vaultAvailable) VaultToggle(checked = toVault, onCheckedChange = { toVault = it })
+
     Button(
         onClick = {
             if (tab == 0) {
-                options.video.getOrNull(videoIndex)?.let { onDownload(it.formatSelector, null) }
+                options.video.getOrNull(videoIndex)?.let { onDownload(it.formatSelector, null, vaultAvailable && toVault) }
             } else {
-                options.audio.getOrNull(audioIndex)?.let { onDownload(it.formatSelector, it.convertTo) }
+                options.audio.getOrNull(audioIndex)?.let { onDownload(it.formatSelector, it.convertTo, vaultAvailable && toVault) }
             }
         },
         enabled = !isEnqueueing,
@@ -274,6 +287,33 @@ private fun LoadedPicker(picker: PickerState.Loaded, isEnqueueing: Boolean, onDo
     ) {
         Icon(painterResource(R.drawable.ic_download), contentDescription = null)
         Text(stringResource(R.string.action_download), modifier = Modifier.padding(start = dimens.spaceS))
+    }
+}
+
+/** "Save to encrypted vault": the file skips Downloads and goes into the vault (SPEC §6H.5). */
+@Composable
+private fun VaultToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val dimens = UfuqTheme.dimens
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = dimens.minTouchTarget)
+            .clip(MaterialTheme.shapes.medium)
+            .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch)
+            .padding(horizontal = dimens.spaceM),
+        horizontalArrangement = Arrangement.spacedBy(dimens.spaceM),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_lock), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.picker_save_to_vault), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.picker_save_to_vault_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -352,7 +392,7 @@ private val previewMedia = MediaInfo(
 private fun PickerPreview(picker: PickerState) {
     UfuqTheme {
         Surface {
-            FormatPickerContent(picker, isEnqueueing = false, onRetry = {}, onDownload = { _, _ -> })
+            FormatPickerContent(picker, isEnqueueing = false, onRetry = {}, onDownload = { _, _, _ -> }, vaultAvailable = true)
         }
     }
 }

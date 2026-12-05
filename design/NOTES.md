@@ -56,12 +56,18 @@ other screens follow it when their phase step is built.
   All/Video/Audio filters, as in Stitch.
 - **Video or Audio** comes from what the user chose in the picker, not the file type: an
   original-audio download from YouTube can be a `.webm` file.
-- **Long-press menu has Open and Share only.** Stitch also has Delete; deleting files through
-  MediaStore comes with "Clear history" (SPEC §6G, Phase 4.5). "History is paused" is Phase 4.5 too.
+- **Long-press menu:** Open, Share, Move to vault (once the vault is set up) and Delete, which asks
+  first and deletes the file only if "Also delete the file" is ticked (Phase 4.5).
+- **History is paused** (Stitch 10) shows only when nothing is kept; items kept from before stay
+  listed until cleared. "Enable history" turns it back on; "Privacy settings" opens Settings.
 
 ## Settings (Phase 3, step 3)
-- **Sections:** Downloads, Engine, Appearance and About. Stitch's Privacy (history, vault) and
-  Cookies sections come with Phases 4.5 and 5.
+- **Sections:** Downloads, Engine, Privacy, Appearance and About. Stitch's Cookies section comes
+  with Phase 5.
+- **Privacy:** Save history (turning it off asks, with "Also clear existing history"), Clear
+  history (with "Also delete the files") and Vault auto-lock (immediately, 1 or 5 minutes).
+  Stitch's "Biometric unlock" switch is left out: the system prompt offers the fingerprint and the
+  PIN itself.
 - **Download folder** is shown, not chosen: the MediaStore copy to `Download/Ufuq` is the only
   export path (CLAUDE.md rule 12), so the row has no action.
 - **Allow notifications** appears only while notifications are off (Android 13+); after Android
@@ -82,6 +88,21 @@ other screens follow it when their phase step is built.
 - **No link in the shared text:** a toast ("No link found…") instead of an empty sheet.
 - **After Download** the sheet closes with a toast, since there is no snackbar over another app.
 
+## Vault (Phase 4.5)
+- **Locked** (Stitch 08): one "Unlock" button instead of "Unlock with fingerprint" and "Use device
+  PIN": the system prompt offers both, and below Android 11 it can't offer a strong biometric and
+  the PIN separately. The lock icon stands in for Stitch's padlock-over-horizon drawing.
+- **Unlocked** (Stitch 09): banner, All/Video/Audio chips, 2-column grid with a lock badge on each
+  thumbnail, "Lock now", and the "Move a file to the vault" button (folder icon instead of
+  `drive_file_move`). Long-press: Play, Export, Delete. Waiting vault downloads show "Saving…".
+- **Set up and key lost** aren't in Stitch: the same centered layout, with the warnings from SPEC
+  §6H.9, or "Reset vault" after the key is gone.
+- **Every vault screen and the player** block screenshots and the Recents preview (`FLAG_SECURE`).
+- **Icons:** existing ones stand in for `fingerprint`, `enhanced_encryption`, `drive_file_move` and
+  `delete` (lock, lock, folder, close), so nothing new was downloaded.
+- **Queue:** vault downloads show "Private download" and a lock instead of the title and thumbnail;
+  one waiting for the vault shows "Unlock the vault to finish saving" with "Open vault".
+
 ## Icons
 Material Symbols Rounded from `google/material-design-icons` (Apache 2.0), downloaded with the
 developer's OK on 2026-12-05: arrow_back, chevron_right, search, share, open_in_new, check,
@@ -92,8 +113,10 @@ downloading, call_merge, pause_circle, system_update, folder_open. Directional o
 - **Loading:** Stitch's placeholders for thumbnail and title, plus a line that extraction can take
   a while (it took over a minute on a slow connection; see docs/PROGRESS.md).
 - **Error:** the error card with "Try again" as in Stitch; yt-dlp's message is shown below it.
-- **Omitted toggles:** "embed thumbnail" (always on for now, per SPEC §6A.2), "save to encrypted
-  vault" (Phase 4.5) and "SponsorBlock" (Phase 5). They are left out rather than shown disabled.
+- **Omitted toggles:** "embed thumbnail" (always on for now, per SPEC §6A.2) and "SponsorBlock"
+  (Phase 5). They are left out rather than shown disabled.
+- **Save to encrypted vault** (not in Stitch): a switch row with the lock icon above Download, shown
+  only once the vault is set up, in Home's picker and the share sheet.
 - **Video list:** one option per height; H.264 is preferred so video and audio merge into MP4
   without re-encoding (SPEC §6I.5). The frame rate is shown only above 30 fps. The size shown is
   that of the exact formats downloaded; "about" marks an estimate (from bitrate × duration when the

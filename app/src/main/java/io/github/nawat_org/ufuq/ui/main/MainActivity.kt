@@ -3,17 +3,20 @@ package io.github.nawat_org.ufuq.ui.main
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
+import androidx.fragment.app.FragmentActivity
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import javax.inject.Inject
 
-/** The single activity (SPEC §2); screens are Compose destinations in [UfuqApp]. */
+/**
+ * The single activity (SPEC §2); screens are Compose destinations in [UfuqApp]. A FragmentActivity
+ * because `BiometricPrompt` (vault unlock, §6H.4) needs one.
+ */
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     @Inject
     lateinit var settings: SettingsStore
 

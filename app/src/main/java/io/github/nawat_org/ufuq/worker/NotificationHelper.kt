@@ -25,7 +25,11 @@ import io.github.nawat_org.ufuq.domain.model.DownloadProgress
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Download notifications (§6I.10 and §5B). Text is localized; numbers use the device's format. */
+/**
+ * Download notifications (§6I.10 and §5B). Text is localized; numbers use the device's format.
+ * Vault downloads pass `secret = true`: a generic title and `VISIBILITY_SECRET`, so nothing shows on
+ * the lock screen (§6H.5).
+ */
 @Singleton
 class NotificationHelper @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -45,8 +49,8 @@ class NotificationHelper @Inject constructor(
         )
     }
 
-    fun foregroundInfo(taskId: String, title: String, progress: DownloadProgress?): ForegroundInfo {
-        val notification = progressNotification(taskId, title, progress)
+    fun foregroundInfo(taskId: String, title: String, progress: DownloadProgress?, secret: Boolean = false): ForegroundInfo {
+        val notification = progressNotification(taskId, title, progress, secret)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(progressId(taskId), notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
@@ -54,8 +58,8 @@ class NotificationHelper @Inject constructor(
         }
     }
 
-    fun updateProgress(taskId: String, title: String, progress: DownloadProgress?) {
-        notify(progressId(taskId), progressNotification(taskId, title, progress))
+    fun updateProgress(taskId: String, title: String, progress: DownloadProgress?, secret: Boolean = false) {
+        notify(progressId(taskId), progressNotification(taskId, title, progress, secret))
     }
 
     fun showCompleted(taskId: String, title: String, file: ExportedFile) {
@@ -73,36 +77,57 @@ class NotificationHelper @Inject constructor(
         notify(eventId(taskId), builder.build())
     }
 
-    fun showFailed(taskId: String, title: String, message: String?) {
-        val builder = eventBuilder(title, context.getString(R.string.notification_failed))
+    fun showFailed(taskId: String, title: String, message: String?, secret: Boolean = false) {
+        val builder = eventBuilder(title, context.getString(R.string.notification_failed), secret)
         message?.let { builder.setStyle(NotificationCompat.BigTextStyle().bigText(it)) }
         builder.addAction(0, context.getString(R.string.action_retry), action(taskId, DownloadActionReceiver.ACTION_RESUME))
         notify(eventId(taskId), builder.build())
     }
 
-    fun showNeedsResume(taskId: String, title: String, reason: ResumeReason) {
+    fun showNeedsResume(taskId: String, title: String, reason: ResumeReason, secret: Boolean = false) {
         val text = context.getString(
             when (reason) {
                 ResumeReason.TIME_LIMIT -> R.string.notification_paused_time_limit
                 ResumeReason.BACKGROUND_START -> R.string.notification_paused_background
             },
         )
-        val builder = eventBuilder(title, text)
+        val builder = eventBuilder(title, text, secret)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .addAction(0, context.getString(R.string.action_resume), action(taskId, DownloadActionReceiver.ACTION_RESUME))
             .addAction(0, context.getString(R.string.action_cancel), action(taskId, DownloadActionReceiver.ACTION_CANCEL))
         notify(eventId(taskId), builder.build())
     }
 
+    /** A vault download is encrypted and in the vault. */
+    fun showSavedToVault(taskId: String) {
+        notify(eventId(taskId), eventBuilder(privateTitle(), context.getString(R.string.notification_saved_to_vault), secret = true).build())
+    }
+
+    /** A vault download finished while the vault was locked: unlocking finishes saving it (§6H.5). */
+    fun showNeedsVaultUnlock(taskId: String) {
+        val text = context.getString(R.string.notification_unlock_to_save)
+        val builder = eventBuilder(privateTitle(), text, secret = true).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
+            builder.setContentIntent(
+                PendingIntent.getActivity(context, eventId(taskId), launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+            )
+        }
+        notify(eventId(taskId), builder.build())
+    }
+
+    /** The generic title of vault downloads. */
+    fun privateTitle(): String = context.getString(R.string.vault_private_download)
+
     fun cancel(taskId: String) {
         manager.cancel(progressId(taskId))
         manager.cancel(eventId(taskId))
     }
 
-    private fun progressNotification(taskId: String, title: String, progress: DownloadProgress?) =
+    private fun progressNotification(taskId: String, title: String, progress: DownloadProgress?, secret: Boolean) =
         NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_stat_ufuq)
-            .setContentTitle(title.ifBlank { context.getString(R.string.download_untitled) })
+            .setContentTitle(if (secret) privateTitle() else title.ifBlank { context.getString(R.string.download_untitled) })
+            .setVisibility(visibility(secret))
             .setContentText(describe(progress))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -145,12 +170,16 @@ class NotificationHelper @Inject constructor(
 
     private fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
 
-    private fun eventBuilder(title: String, text: String) =
+    private fun eventBuilder(title: String, text: String, secret: Boolean = false) =
         NotificationCompat.Builder(context, CHANNEL_EVENTS)
             .setSmallIcon(R.drawable.ic_stat_ufuq)
-            .setContentTitle(title.ifBlank { context.getString(R.string.download_untitled) })
+            .setContentTitle(if (secret) privateTitle() else title.ifBlank { context.getString(R.string.download_untitled) })
             .setContentText(text)
+            .setVisibility(visibility(secret))
             .setAutoCancel(true)
+
+    private fun visibility(secret: Boolean) =
+        if (secret) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE
 
     private fun action(taskId: String, action: String): PendingIntent {
         val intent = Intent(context, DownloadActionReceiver::class.java)

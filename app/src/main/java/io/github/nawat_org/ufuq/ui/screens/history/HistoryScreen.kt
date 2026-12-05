@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,8 +43,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +70,7 @@ import io.github.nawat_org.ufuq.R
 import io.github.nawat_org.ufuq.data.storage.MediaExporter
 import io.github.nawat_org.ufuq.domain.model.DownloadStatus
 import io.github.nawat_org.ufuq.domain.model.DownloadTask
+import io.github.nawat_org.ufuq.ui.components.ConfirmDialog
 import io.github.nawat_org.ufuq.ui.components.RemoteImage
 import io.github.nawat_org.ufuq.ui.components.size
 import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
@@ -79,6 +86,23 @@ fun HistoryRoute(onOpenSettings: () -> Unit, viewModel: HistoryViewModel = hiltV
     val scope = rememberCoroutineScope()
     val noAppText = stringResource(R.string.history_no_app)
     val shareTitle = stringResource(R.string.action_share)
+    val messages = mapOf(
+        HistoryEvent.MovedToVault to stringResource(R.string.history_moved_to_vault),
+        HistoryEvent.OriginalKept to stringResource(R.string.history_original_kept),
+        HistoryEvent.VaultLocked to stringResource(R.string.history_vault_locked),
+        HistoryEvent.MoveFailed to stringResource(R.string.history_move_failed),
+        HistoryEvent.FileKept to stringResource(R.string.history_file_kept),
+    )
+    // Android asks the user before deleting a file the app no longer owns (API 30+, §6H.6).
+    val deleteOriginal = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {}
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { event ->
+            when (event) {
+                is HistoryEvent.AskToDeleteOriginal -> deleteOriginal.launch(IntentSenderRequest.Builder(event.request).build())
+                else -> messages[event]?.let { snackbar.showSnackbar(it) }
+            }
+        }
+    }
 
     fun launch(intent: Intent?) {
         try {
@@ -97,6 +121,9 @@ fun HistoryRoute(onOpenSettings: () -> Unit, viewModel: HistoryViewModel = hiltV
         onFilterChange = viewModel::onFilterChange,
         onOpen = { task -> launch(fileIntent(task, share = false)) },
         onShare = { task -> launch(fileIntent(task, share = true)?.let { Intent.createChooser(it, shareTitle) }) },
+        onMoveToVault = viewModel::moveToVault,
+        onDelete = viewModel::delete,
+        onEnableHistory = viewModel::enableHistory,
         onOpenSettings = onOpenSettings,
     )
 }
@@ -126,9 +153,27 @@ fun HistoryScreen(
     onOpen: (DownloadTask) -> Unit,
     onShare: (DownloadTask) -> Unit,
     onOpenSettings: () -> Unit,
+    onMoveToVault: (DownloadTask) -> Unit = {},
+    onDelete: (DownloadTask, deleteFile: Boolean) -> Unit = { _, _ -> },
+    onEnableHistory: () -> Unit = {},
 ) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
+    var deleting by remember { mutableStateOf<DownloadTask?>(null) }
+    deleting?.let { task ->
+        ConfirmDialog(
+            title = stringResource(R.string.history_delete_title),
+            text = stringResource(R.string.history_delete_body),
+            confirmLabel = stringResource(R.string.action_delete),
+            checkboxLabel = stringResource(R.string.history_delete_file),
+            destructive = true,
+            onConfirm = { deleteFile ->
+                onDelete(task, deleteFile)
+                deleting = null
+            },
+            onDismiss = { deleting = null },
+        )
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -145,6 +190,11 @@ fun HistoryScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         val items = state.items ?: return@Scaffold
+        // Paused with nothing kept: Stitch 10-history-paused. Items kept from before stay listed.
+        if (state.isPaused && !state.hasAny) {
+            HistoryPaused(onEnable = onEnableHistory, onOpenSettings = onOpenSettings, modifier = Modifier.padding(padding))
+            return@Scaffold
+        }
         if (!state.hasAny) {
             EmptyHistory(Modifier.padding(padding))
             return@Scaffold
@@ -212,7 +262,14 @@ fun HistoryScreen(
                 }
             }
             items(items, key = { it.task.id }) { item ->
-                HistoryRow(item, onOpen = { onOpen(item.task) }, onShare = { onShare(item.task) })
+                HistoryRow(
+                    item,
+                    vaultAvailable = state.vaultAvailable,
+                    onOpen = { onOpen(item.task) },
+                    onShare = { onShare(item.task) },
+                    onMoveToVault = { onMoveToVault(item.task) },
+                    onDelete = { deleting = item.task },
+                )
             }
         }
     }
@@ -220,7 +277,14 @@ fun HistoryScreen(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HistoryRow(item: HistoryItem, onOpen: () -> Unit, onShare: () -> Unit) {
+private fun HistoryRow(
+    item: HistoryItem,
+    vaultAvailable: Boolean,
+    onOpen: () -> Unit,
+    onShare: () -> Unit,
+    onMoveToVault: () -> Unit,
+    onDelete: () -> Unit,
+) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -277,6 +341,18 @@ private fun HistoryRow(item: HistoryItem, onOpen: () -> Unit, onShare: () -> Uni
                 leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null) },
                 onClick = { menuOpen = false; onShare() },
             )
+            if (vaultAvailable) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.history_move_to_vault)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_lock), contentDescription = null) },
+                    onClick = { menuOpen = false; onMoveToVault() },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete), color = colors.error) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_close), contentDescription = null, tint = colors.error) },
+                onClick = { menuOpen = false; onDelete() },
+            )
         }
     }
 }
@@ -303,6 +379,46 @@ private fun filterLabel(filter: HistoryFilter) = when (filter) {
 /** Locale-aware short date, e.g. "Dec 4" or "٤ ديسمبر". */
 private fun date(context: Context, millis: Long): String =
     DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
+
+/** Stitch 10-history-paused (SPEC §6G). */
+@Composable
+private fun HistoryPaused(onEnable: () -> Unit, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
+    val dimens = UfuqTheme.dimens
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.fillMaxSize().padding(horizontal = dimens.spaceL, vertical = dimens.spaceXl),
+        verticalArrangement = Arrangement.spacedBy(dimens.spaceL, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(dimens.emptyIllustration)
+                .clip(MaterialTheme.shapes.large)
+                .background(colors.surfaceContainerLow),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_history), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(dimens.emptyIcon))
+            Surface(shape = MaterialTheme.shapes.small, color = colors.primaryContainer, modifier = Modifier.align(Alignment.BottomEnd).padding(dimens.spaceL)) {
+                Icon(painterResource(R.drawable.ic_pause), contentDescription = null, tint = colors.onPrimaryContainer, modifier = Modifier.padding(dimens.spaceXs))
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(dimens.spaceXs)) {
+            Text(stringResource(R.string.history_paused_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(
+                stringResource(R.string.history_paused_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Button(onClick = onEnable, modifier = Modifier.fillMaxWidth().heightIn(min = dimens.minTouchTarget)) {
+            Text(stringResource(R.string.history_enable))
+        }
+        TextButton(onClick = onOpenSettings, modifier = Modifier.heightIn(min = dimens.minTouchTarget)) {
+            Text(stringResource(R.string.history_privacy_settings))
+        }
+    }
+}
 
 @Composable
 private fun EmptyHistory(modifier: Modifier = Modifier) {

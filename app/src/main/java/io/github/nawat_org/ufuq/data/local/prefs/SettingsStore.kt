@@ -18,6 +18,13 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** How long the vault stays unlocked once the app is in the background (SPEC §6H.4). */
+enum class VaultAutoLock(val delayMs: Long) {
+    IMMEDIATELY(0),
+    ONE_MINUTE(60_000),
+    FIVE_MINUTES(300_000),
+}
+
 /** User preferences. If they can't be read, the defaults apply. */
 @Singleton
 class SettingsStore @Inject constructor(
@@ -50,6 +57,21 @@ class SettingsStore @Inject constructor(
 
     /** Android 12+ wallpaper colors instead of the brand colors. Opt-in (DESIGN_BRIEF §7B). */
     val dynamicColor: Flow<Boolean> = preferences.map { it[DYNAMIC_COLOR] ?: false }
+
+    /** Keep finished downloads in History (SPEC §6G). */
+    val historyEnabled: Flow<Boolean> = preferences.map { it[HISTORY_ENABLED] ?: true }
+
+    val vaultAutoLock: Flow<VaultAutoLock> = preferences.map { prefs ->
+        VaultAutoLock.entries.firstOrNull { it.name == prefs[VAULT_AUTO_LOCK] } ?: VaultAutoLock.IMMEDIATELY
+    }
+
+    suspend fun setHistoryEnabled(enabled: Boolean) {
+        dataStore.edit { it[HISTORY_ENABLED] = enabled }
+    }
+
+    suspend fun setVaultAutoLock(policy: VaultAutoLock) {
+        dataStore.edit { it[VAULT_AUTO_LOCK] = policy.name }
+    }
 
     suspend fun setAutoUpdateEngine(enabled: Boolean) {
         dataStore.edit { it[AUTO_UPDATE_ENGINE] = enabled }
@@ -90,5 +112,7 @@ class SettingsStore @Inject constructor(
         private val USE_ARIA2C = booleanPreferencesKey("use_aria2c")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        private val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
+        private val VAULT_AUTO_LOCK = stringPreferencesKey("vault_auto_lock")
     }
 }

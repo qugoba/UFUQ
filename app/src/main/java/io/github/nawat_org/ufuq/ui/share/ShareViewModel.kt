@@ -3,6 +3,8 @@ package io.github.nawat_org.ufuq.ui.share
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.nawat_org.ufuq.data.vault.VaultManager
+import io.github.nawat_org.ufuq.data.vault.VaultState
 import io.github.nawat_org.ufuq.domain.model.AudioFormat
 import io.github.nawat_org.ufuq.domain.model.MediaExtractionException
 import io.github.nawat_org.ufuq.domain.model.MediaUrl
@@ -14,8 +16,10 @@ import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,7 +27,12 @@ import kotlinx.coroutines.launch
 data class ShareUiState(
     val picker: PickerState = PickerState.Loading,
     val isEnqueueing: Boolean = false,
+    /** The vault is set up, so the picker offers "Save to encrypted vault". */
+    val vaultAvailable: Boolean = false,
 )
+
+/** A download waiting for the notification-permission answer. */
+data class PendingDownload(val formatSelector: String, val audioFormat: AudioFormat?, val toVault: Boolean)
 
 sealed interface ShareEvent {
     data object Enqueued : ShareEvent
@@ -36,10 +45,13 @@ class ShareViewModel @Inject constructor(
     private val prefetchMediaInfo: PrefetchMediaInfoUseCase,
     private val pickerLoader: PickerLoader,
     private val enqueueDownload: EnqueueDownloadUseCase,
+    vault: VaultManager,
 ) : ViewModel() {
 
     private val state = MutableStateFlow(ShareUiState())
-    val uiState: StateFlow<ShareUiState> = state.asStateFlow()
+    val uiState: StateFlow<ShareUiState> = combine(state, vault.state) { ui, vaultState ->
+        ui.copy(vaultAvailable = vaultState == VaultState.LOCKED || vaultState == VaultState.UNLOCKED)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, ShareUiState())
 
     private val events = Channel<ShareEvent>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
@@ -50,8 +62,7 @@ class ShareViewModel @Inject constructor(
     private var started = false
     private var pickerJob: Job? = null
 
-    /** A download waiting for the notification-permission answer. */
-    var pendingDownload: Pair<String, AudioFormat?>? = null
+    var pendingDownload: PendingDownload? = null
 
     /**
      * Finds the link in [sharedText] and starts extracting it at once (§6I.2). Returns false when
@@ -80,13 +91,13 @@ class ShareViewModel @Inject constructor(
         }
     }
 
-    fun download(formatSelector: String, audioFormat: AudioFormat?) {
+    fun download(formatSelector: String, audioFormat: AudioFormat?, toVault: Boolean) {
         val loaded = state.value.picker as? PickerState.Loaded ?: return
         if (state.value.isEnqueueing) return
         state.update { it.copy(isEnqueueing = true) }
         viewModelScope.launch {
             try {
-                enqueueDownload(loaded.media, formatSelector, audioFormat)
+                enqueueDownload(loaded.media, formatSelector, audioFormat, toVault)
                 events.send(ShareEvent.Enqueued)
             } catch (_: MediaExtractionException) {
                 events.send(ShareEvent.EnqueueFailed)

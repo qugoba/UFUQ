@@ -55,7 +55,12 @@ import io.github.nawat_org.ufuq.ui.components.statusRes
 import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 
 @Composable
-fun DownloadsRoute(onOpenSettings: () -> Unit, onGoHome: () -> Unit, viewModel: DownloadsViewModel = hiltViewModel()) {
+fun DownloadsRoute(
+    onOpenSettings: () -> Unit,
+    onGoHome: () -> Unit,
+    onOpenVault: () -> Unit = {},
+    viewModel: DownloadsViewModel = hiltViewModel(),
+) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     DownloadsScreen(
         items = items,
@@ -64,6 +69,7 @@ fun DownloadsRoute(onOpenSettings: () -> Unit, onGoHome: () -> Unit, viewModel: 
         onCancel = viewModel::cancel,
         onOpenSettings = onOpenSettings,
         onGoHome = onGoHome,
+        onOpenVault = onOpenVault,
     )
 }
 
@@ -77,6 +83,7 @@ fun DownloadsScreen(
     onCancel: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onGoHome: () -> Unit,
+    onOpenVault: () -> Unit = {},
 ) {
     val dimens = UfuqTheme.dimens
     Scaffold(
@@ -102,7 +109,13 @@ fun DownloadsScreen(
                 verticalArrangement = Arrangement.spacedBy(dimens.spaceM),
             ) {
                 items(items, key = { it.task.id }) { item ->
-                    QueueCard(item, onPause = { onPause(item.task.id) }, onResume = { onResume(item.task.id) }, onCancel = { onCancel(item.task.id) })
+                    QueueCard(
+                        item,
+                        onPause = { onPause(item.task.id) },
+                        onResume = { onResume(item.task.id) },
+                        onCancel = { onCancel(item.task.id) },
+                        onOpenVault = onOpenVault,
+                    )
                 }
             }
         }
@@ -110,7 +123,7 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun QueueCard(item: QueueItem, onPause: () -> Unit, onResume: () -> Unit, onCancel: () -> Unit) {
+private fun QueueCard(item: QueueItem, onPause: () -> Unit, onResume: () -> Unit, onCancel: () -> Unit, onOpenVault: () -> Unit) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
     val task = item.task
@@ -118,18 +131,22 @@ private fun QueueCard(item: QueueItem, onPause: () -> Unit, onResume: () -> Unit
     Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(dimens.spaceM), verticalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
             Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
-                RemoteImage(
-                    url = task.thumbnailUrl,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .width(dimens.queueThumbnailWidth)
-                        .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(dimens.thumbnailCorner))
-                        .background(colors.surfaceContainerHigh),
-                )
+                val thumbnailModifier = Modifier
+                    .width(dimens.queueThumbnailWidth)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(dimens.thumbnailCorner))
+                    .background(colors.surfaceContainerHigh)
+                if (task.toVault) {
+                    // Vault downloads have no thumbnail or title in Room (SPEC §6H.5).
+                    Box(thumbnailModifier, contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.ic_lock), contentDescription = null, tint = colors.onSurfaceVariant)
+                    }
+                } else {
+                    RemoteImage(url = task.thumbnailUrl, contentDescription = null, modifier = thumbnailModifier)
+                }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dimens.spaceXs)) {
                     Text(
-                        task.title.ifBlank { stringResource(R.string.download_untitled) },
+                        if (task.toVault) stringResource(R.string.vault_private_download) else task.title.ifBlank { stringResource(R.string.download_untitled) },
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -152,7 +169,20 @@ private fun QueueCard(item: QueueItem, onPause: () -> Unit, onResume: () -> Unit
                 }
             }
 
-            if (status == DownloadStatus.FAILED) {
+            if (status == DownloadStatus.PENDING_VAULT_ENCRYPTION) {
+                Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.notification_unlock_to_save),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FilledTonalButton(onClick = onOpenVault, modifier = Modifier.heightIn(min = dimens.minTouchTarget)) {
+                        Icon(painterResource(R.drawable.ic_lock), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                        Text(stringResource(R.string.vault_open), modifier = Modifier.padding(start = dimens.spaceXs))
+                    }
+                }
+            } else if (status == DownloadStatus.FAILED) {
                 Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         task.errorMessage?.takeIf { it.isNotBlank() } ?: stringResource(R.string.notification_failed),

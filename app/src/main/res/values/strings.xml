@@ -32,7 +32,6 @@
     <string name="nav_history">History</string>
     <string name="nav_vault">Vault</string>
     <string name="nav_settings">Settings</string>
-    <string name="coming_soon">%1$s is coming in the next steps.</string>
 
     <!-- Home -->
     <string name="url_label">Paste a video link</string>
@@ -97,6 +96,95 @@
     <string name="share_quick_download">Quick download</string>
     <string name="share_open_app">Open app</string>
     <string name="share_no_link">No link found in the shared text</string>
+
+    <!-- Vault (Phase 4.5) -->
+    <string name="vault_private_download">Private download</string>
+    <string name="notification_saved_to_vault">Saved to the vault</string>
+    <string name="notification_unlock_to_save">Unlock the vault to finish saving</string>
+
+    <string name="action_delete">Delete</string>
+    <string name="picker_save_to_vault">Save to encrypted vault</string>
+    <string name="picker_save_to_vault_note">Hidden from other apps; not saved to Downloads</string>
+
+    <!-- History: privacy (Phase 4.5) -->
+    <string name="history_delete_title">Delete from history?</string>
+    <string name="history_delete_body">The item is removed from Ufuq\'s list.</string>
+    <string name="history_delete_file">Also delete the file</string>
+    <string name="history_file_kept">The file couldn\'t be deleted; it is still in Download/Ufuq</string>
+    <string name="history_move_to_vault">Move to vault</string>
+    <string name="history_moved_to_vault">Moved to the vault</string>
+    <string name="history_original_kept">In the vault, but the original couldn\'t be deleted</string>
+    <string name="history_move_failed">Couldn\'t move the file to the vault</string>
+    <string name="history_vault_locked">Unlock the vault first, in the Vault tab</string>
+    <string name="history_paused_title">History is paused</string>
+    <string name="history_paused_body">Your files stay in Download/Ufuq. Ufuq just isn\'t keeping a list.</string>
+    <string name="history_enable">Enable history</string>
+    <string name="history_privacy_settings">Privacy settings</string>
+
+    <!-- Settings: privacy (Phase 4.5) -->
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_save_history">Save history</string>
+    <string name="settings_save_history_summary">Keep a list of finished downloads</string>
+    <string name="settings_history_off_title">Pause history?</string>
+    <string name="settings_history_off_body">New downloads won\'t be listed. Files stay in Download/Ufuq.</string>
+    <string name="settings_history_off_clear">Also clear existing history</string>
+    <string name="settings_history_off_confirm">Pause</string>
+    <string name="settings_clear_history">Clear history</string>
+    <string name="settings_clear_history_title">Clear history?</string>
+    <string name="settings_clear_history_body">Finished downloads are removed from the list. Downloads in progress stay.</string>
+    <string name="settings_clear_history_files">Also delete the files</string>
+    <string name="settings_clear_history_confirm">Clear</string>
+    <string name="settings_history_cleared">History cleared</string>
+    <string name="settings_vault_auto_lock">Vault auto-lock</string>
+    <string name="settings_auto_lock_immediately">Immediately</string>
+    <string name="settings_auto_lock_one_minute">After 1 minute</string>
+    <string name="settings_auto_lock_five_minutes">After 5 minutes</string>
+
+    <!-- Vault screen (Phase 4.5) -->
+    <string name="vault_open">Open vault</string>
+    <string name="vault_setup_title">Encrypted vault</string>
+    <string name="vault_setup_body">Keep files encrypted inside Ufuq, hidden from the gallery and other apps. Unlock with your fingerprint or screen lock.</string>
+    <string name="vault_warning_no_recovery">There is no recovery: uninstalling Ufuq, clearing its data or removing your screen lock deletes the key, and every file in the vault with it.</string>
+    <string name="vault_warning_root">The vault protects against other apps and casual access, not against a rooted phone.</string>
+    <string name="vault_setup_action">Set up vault</string>
+    <string name="vault_setup_failed">Couldn\'t set up the vault</string>
+    <string name="vault_needs_screen_lock">Set a PIN, pattern or password for your phone first.</string>
+    <string name="vault_open_security_settings">Open security settings</string>
+    <string name="vault_prompt_title">Unlock the vault</string>
+    <string name="vault_prompt_subtitle">Use your fingerprint or screen lock</string>
+    <string name="vault_locked_title">Vault is locked</string>
+    <string name="vault_locked_body">Files here are encrypted and hidden from other apps.</string>
+    <string name="vault_unlock">Unlock</string>
+    <string name="vault_unlock_failed">Couldn\'t unlock the vault</string>
+    <string name="vault_use_pin">That didn\'t unlock the key. Try your PIN, pattern or password.</string>
+    <string name="vault_security_note">AES-256-GCM · screenshots blocked</string>
+    <string name="vault_key_lost_title">The vault can\'t be opened</string>
+    <string name="vault_key_lost_body">Its key was deleted, for example because the screen lock was removed. The files in it can\'t be recovered.</string>
+    <string name="vault_reset">Reset vault</string>
+    <string name="vault_reset_title">Reset the vault?</string>
+    <string name="vault_reset_body">All files in the vault are deleted for good.</string>
+    <string name="vault_lock_now">Lock now</string>
+    <string name="vault_banner">All files encrypted · auto-locks when you leave</string>
+    <string name="vault_empty">No files yet. Turn on \"Save to encrypted vault\" when downloading, or move a file in.</string>
+    <string name="vault_move_in">Move a file to the vault</string>
+    <string name="vault_play">Play</string>
+    <string name="vault_export">Export</string>
+    <string name="vault_export_title">Export to Download/Ufuq?</string>
+    <string name="vault_export_body">This file will become visible to other apps.</string>
+    <string name="vault_export_remove">Remove it from the vault</string>
+    <string name="vault_exported">Saved to Download/Ufuq</string>
+    <string name="vault_export_failed">Couldn\'t export the file</string>
+    <string name="vault_delete_title">Delete from the vault?</string>
+    <string name="vault_delete_body">The file will be gone for good.</string>
+    <string name="vault_delete_failed">Couldn\'t delete the file</string>
+    <plurals name="vault_pending">
+        <item quantity="one">Unlock to finish saving %d private download</item>
+        <item quantity="other">Unlock to finish saving %d private downloads</item>
+    </plurals>
+    <plurals name="vault_saving">
+        <item quantity="one">Saving %d private download…</item>
+        <item quantity="other">Saving %d private downloads…</item>
+    </plurals>
 
     <!-- Task status -->
     <string name="status_queued">Queued</string>

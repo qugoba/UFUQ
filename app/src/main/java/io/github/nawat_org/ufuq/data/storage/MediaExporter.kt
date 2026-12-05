@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -35,29 +36,37 @@ class MediaExporter @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) {
     /** @throws ExportException if there is not enough space or the copy fails. */
-    suspend fun export(file: File): ExportedFile = withContext(Dispatchers.IO) {
-        val size = file.length()
+    suspend fun export(file: File): ExportedFile = export(file.name, file.length()) { file.inputStream() }
+
+    /**
+     * Saves [sizeBytes] bytes read from [open] as [displayName]: the vault's export decrypts straight
+     * into Downloads this way, without a plaintext copy in between (§6H.8).
+     *
+     * @throws ExportException if there is not enough space or the copy fails.
+     */
+    suspend fun export(displayName: String, sizeBytes: Long, open: () -> InputStream): ExportedFile = withContext(Dispatchers.IO) {
         // The copy briefly needs the space twice.
         val free = StatFs(Environment.getExternalStorageDirectory().path).availableBytes
-        if (free < size + FREE_SPACE_MARGIN_BYTES) throw ExportException("Not enough free storage to save the file")
+        if (free < sizeBytes + FREE_SPACE_MARGIN_BYTES) throw ExportException("Not enough free storage to save the file")
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) exportToMediaStore(file) else exportToPublicFolder(file)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) exportToMediaStore(displayName, open) else exportToPublicFolder(displayName, open)
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun exportToMediaStore(file: File): ExportedFile {
+    private fun exportToMediaStore(name: String, open: () -> InputStream): ExportedFile {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
-            put(MediaStore.Downloads.DISPLAY_NAME, file.name)
-            put(MediaStore.Downloads.MIME_TYPE, mimeTypeOf(file.name))
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, mimeTypeOf(name))
             put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: throw ExportException("Could not create the file in Downloads")
+        var size = 0L
         try {
             val output = resolver.openOutputStream(uri) ?: throw ExportException("Could not open the file in Downloads")
-            output.use { out -> file.inputStream().use { it.copyTo(out, COPY_BUFFER_BYTES) } }
+            output.use { out -> open().use { size = it.copyTo(out, COPY_BUFFER_BYTES) } }
             resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
         } catch (e: Exception) {
             runCatching { resolver.delete(uri, null, null) }
@@ -65,11 +74,11 @@ class MediaExporter @Inject constructor(
         }
         // MediaStore may have renamed it to avoid a clash, e.g. "name (1).mp4".
         val savedName = resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: file.name
-        return ExportedFile(uri.toString(), savedName, file.length())
+            ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: name
+        return ExportedFile(uri.toString(), savedName, size)
     }
 
-    private suspend fun exportToPublicFolder(file: File): ExportedFile {
+    private suspend fun exportToPublicFolder(name: String, open: () -> InputStream): ExportedFile {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
             PackageManager.PERMISSION_GRANTED
         if (!granted) throw ExportException("Storage permission is needed to save to Downloads")
@@ -77,10 +86,10 @@ class MediaExporter @Inject constructor(
         @Suppress("DEPRECATION")
         val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER)
         if (!folder.isDirectory && !folder.mkdirs()) throw ExportException("Could not create Download/$FOLDER")
-        val target = uniqueFile(folder, file.name)
+        val target = uniqueFile(folder, name)
         try {
-            file.inputStream().use { input -> target.outputStream().use { input.copyTo(it, COPY_BUFFER_BYTES) } }
-        } catch (e: IOException) {
+            open().use { input -> target.outputStream().use { input.copyTo(it, COPY_BUFFER_BYTES) } }
+        } catch (e: Exception) {
             target.delete()
             throw ExportException("Could not save the file to Downloads", e)
         }

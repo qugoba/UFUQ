@@ -10,7 +10,9 @@ import io.github.nawat_org.ufuq.data.engine.ProcessTreeKiller
 import io.github.nawat_org.ufuq.data.local.db.DownloadTaskDao
 import io.github.nawat_org.ufuq.data.local.db.DownloadTaskEntity
 import io.github.nawat_org.ufuq.data.local.db.transition
+import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import io.github.nawat_org.ufuq.data.storage.TaskWorkspace
+import io.github.nawat_org.ufuq.di.VaultWorkspace
 import io.github.nawat_org.ufuq.domain.model.DownloadProgress
 import io.github.nawat_org.ufuq.domain.model.DownloadRequest
 import io.github.nawat_org.ufuq.domain.model.DownloadStatus
@@ -35,6 +37,8 @@ class DownloadRepositoryImpl @Inject constructor(
     private val dao: DownloadTaskDao,
     private val workManager: WorkManager,
     private val workspace: TaskWorkspace,
+    @param:VaultWorkspace private val vaultWorkspace: TaskWorkspace,
+    private val settings: SettingsStore,
     private val progressStore: InMemoryProgressStore,
     private val notifications: NotificationHelper,
     private val killer: ProcessTreeKiller,
@@ -47,20 +51,24 @@ class DownloadRepositoryImpl @Inject constructor(
     override suspend fun enqueue(request: DownloadRequest): String = withContext(Dispatchers.IO) {
         val id = UUID.randomUUID().toString()
         val now = System.currentTimeMillis()
+        val workspace = workspaceFor(request.toVault)
         dao.insert(
             DownloadTaskEntity(
                 id = id,
                 url = request.url.value,
-                title = request.title,
-                thumbnailUrl = request.thumbnailUrl,
+                // Vault rows are generic (§6H.5); the title waits in the internal task folder.
+                title = if (request.toVault) "" else request.title,
+                thumbnailUrl = request.thumbnailUrl.takeUnless { request.toVault },
                 formatSelector = request.formatSelector,
                 audioFormat = request.audioFormat?.name,
                 status = DownloadStatus.QUEUED.name,
                 createdAt = now,
                 updatedAt = now,
+                toVault = request.toVault,
             ),
         )
         workspace.create(id)
+        if (request.toVault) workspace.titleFile(id).writeText(request.title)
         request.infoJson?.let { json ->
             // The worker judges freshness by the file time, so give it the extraction time, not now:
             // a result may have waited in the extraction cache before the user tapped Download.
@@ -88,7 +96,9 @@ class DownloadRepositoryImpl @Inject constructor(
 
     override suspend fun cancel(taskId: String): Boolean {
         val cancellable = DownloadStatus.KEEPS_FILES + DownloadStatus.FAILED
+        val toVault = dao.get(taskId)?.toVault ?: return false
         if (!dao.transition(taskId, cancellable, DownloadStatus.CANCELED)) return false
+        val workspace = workspaceFor(toVault)
         workManager.cancelUniqueWork(workName(taskId))
         // Delete only after the worker and its processes have stopped writing.
         withTimeoutOrNull(WORKER_STOP_TIMEOUT_MS) {
@@ -100,8 +110,12 @@ class DownloadRepositoryImpl @Inject constructor(
         }
         progressStore.remove(taskId)
         notifications.cancel(taskId)
+        // Vault rows go at once (§6H.5); others only when history is off (§6G).
+        if (toVault || !settings.historyEnabled.first()) dao.delete(taskId)
         return true
     }
+
+    private fun workspaceFor(toVault: Boolean) = if (toVault) vaultWorkspace else workspace
 
     private fun schedule(taskId: String) {
         val request = OneTimeWorkRequestBuilder<DownloadWorker>()

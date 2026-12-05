@@ -25,6 +25,8 @@ import io.github.nawat_org.ufuq.data.repository.InMemoryProgressStore
 import io.github.nawat_org.ufuq.data.storage.ExportException
 import io.github.nawat_org.ufuq.data.storage.MediaExporter
 import io.github.nawat_org.ufuq.data.storage.TaskWorkspace
+import io.github.nawat_org.ufuq.data.vault.VaultSaver
+import io.github.nawat_org.ufuq.di.VaultWorkspace
 import io.github.nawat_org.ufuq.domain.model.DownloadPhase
 import io.github.nawat_org.ufuq.domain.model.DownloadStatus
 import io.github.nawat_org.ufuq.domain.model.DownloadTask
@@ -39,7 +41,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Runs one download: waits for a free slot, becomes a foreground service, runs yt-dlp in the task's
- * folder and saves the result to Downloads. Room only records status changes (§6E).
+ * folder and saves the result to Downloads, or hands it to the vault (§6H.5). Room only records
+ * status changes (§6E).
  *
  * Stopping: a user pause or cancel sets the status first and then cancels this work, so the status
  * says what to do with the files. Android's `dataSync` time limit pauses the task (§5B). Any other
@@ -53,6 +56,8 @@ class DownloadWorker @AssistedInject constructor(
     private val dao: DownloadTaskDao,
     private val engine: YoutubeDLWrapper,
     private val workspace: TaskWorkspace,
+    @param:VaultWorkspace private val vaultWorkspace: TaskWorkspace,
+    private val vaultSaver: VaultSaver,
     private val exporter: MediaExporter,
     private val progressStore: InMemoryProgressStore,
     private val concurrency: ConcurrencyController,
@@ -66,7 +71,8 @@ class DownloadWorker @AssistedInject constructor(
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val id = requireNotNull(taskId)
-        return notifications.foregroundInfo(id, dao.get(id)?.title.orEmpty(), progressStore.progress.value[id])
+        val task = dao.get(id)
+        return notifications.foregroundInfo(id, task?.title.orEmpty(), progressStore.progress.value[id], secret = task?.toVault == true)
     }
 
     override suspend fun doWork(): Result {
@@ -81,12 +87,16 @@ class DownloadWorker @AssistedInject constructor(
             withContext(NonCancellable) { onStopped(task) }
             throw e
         } finally {
-            withContext(NonCancellable) { killProcesses(id) }
+            withContext(NonCancellable) { killProcesses(task) }
         }
     }
 
+    /** Vault tasks work in internal `vault-tmp/`, never in shared or external storage (§6H.5). */
+    private fun workspaceOf(task: DownloadTask) = if (task.toVault) vaultWorkspace else workspace
+
     private suspend fun download(task: DownloadTask): Result {
         val id = task.id
+        val workspace = workspaceOf(task)
         if (!becomeForeground(task)) return Result.success()
         wifiLock.acquire()
         try {
@@ -99,7 +109,7 @@ class DownloadWorker @AssistedInject constructor(
             // The user may have paused or cancelled while this waited for a slot.
             if (!dao.transition(id, DownloadStatus.RUNNABLE, startStatus)) return Result.success()
             progressStore.setPhase(id, if (infoJson != null) DownloadPhase.DOWNLOADING else DownloadPhase.EXTRACTING)
-            notifications.updateProgress(id, task.title, progressStore.progress.value[id])
+            notifications.updateProgress(id, task.title, progressStore.progress.value[id], task.toVault)
 
             val request = if (infoJson != null) {
                 engine.newRequest()
@@ -118,8 +128,15 @@ class DownloadWorker @AssistedInject constructor(
             runYtDlp(task, request, startStatus)
 
             val file = workspace.finishedFile(id) ?: return fail(task, "yt-dlp finished without producing a file")
+            if (task.toVault) {
+                // Never exported: the vault encrypts it now, or at the next unlock.
+                progressStore.remove(id)
+                notifications.cancel(id)
+                vaultSaver.onDownloaded(id)
+                return Result.success()
+            }
             progressStore.setPhase(id, DownloadPhase.SAVING)
-            notifications.updateProgress(id, task.title, progressStore.progress.value[id])
+            notifications.updateProgress(id, task.title, progressStore.progress.value[id], task.toVault)
             val exported = exporter.export(file)
             val completed = dao.complete(
                 id = id,
@@ -137,6 +154,8 @@ class DownloadWorker @AssistedInject constructor(
             workspace.delete(id)
             progressStore.remove(id)
             notifications.showCompleted(id, task.title, exported)
+            // History off (§6G): the row goes once the file is saved.
+            if (!settings.historyEnabled.first()) dao.delete(id)
             return Result.success()
         } catch (e: YoutubeDLException) {
             return fail(task, summarize(e.message))
@@ -165,7 +184,7 @@ class DownloadWorker @AssistedInject constructor(
                     val now = System.currentTimeMillis()
                     if (event !is YtDlpEvent.Progress || now - lastNotification >= NOTIFICATION_INTERVAL_MS) {
                         lastNotification = now
-                        notifications.updateProgress(task.id, task.title, progressStore.progress.value[task.id])
+                        notifications.updateProgress(task.id, task.title, progressStore.progress.value[task.id], task.toVault)
                     }
                 }
             }
@@ -180,7 +199,7 @@ class DownloadWorker @AssistedInject constructor(
 
     /** Returns false, after pausing the task, if Android doesn't allow a foreground service now. */
     private suspend fun becomeForeground(task: DownloadTask): Boolean = try {
-        setForeground(notifications.foregroundInfo(task.id, task.title, progressStore.progress.value[task.id]))
+        setForeground(notifications.foregroundInfo(task.id, task.title, progressStore.progress.value[task.id], task.toVault))
         true
     } catch (e: IllegalStateException) {
         // ForegroundServiceStartNotAllowedException (API 31+): started from the background, or the
@@ -188,16 +207,16 @@ class DownloadWorker @AssistedInject constructor(
         Log.w(TAG, "Could not start the foreground service", e)
         dao.transition(task.id, DownloadStatus.RUNNABLE, DownloadStatus.PAUSED)
         progressStore.remove(task.id)
-        notifications.showNeedsResume(task.id, task.title, NotificationHelper.ResumeReason.BACKGROUND_START)
+        notifications.showNeedsResume(task.id, task.title, NotificationHelper.ResumeReason.BACKGROUND_START, task.toVault)
         false
     }
 
     private suspend fun onStopped(task: DownloadTask) {
         val id = task.id
-        killProcesses(id)
+        killProcesses(task)
         when {
             dao.get(id)?.status == DownloadStatus.CANCELED.name -> {
-                workspace.delete(id)
+                workspaceOf(task).delete(id)
                 progressStore.remove(id)
                 notifications.cancel(id)
             }
@@ -210,7 +229,7 @@ class DownloadWorker @AssistedInject constructor(
                 stopReason == WorkInfo.STOP_REASON_FOREGROUND_SERVICE_TIMEOUT -> {
                 dao.transition(id, DownloadStatus.RUNNABLE, DownloadStatus.PAUSED)
                 progressStore.remove(id)
-                notifications.showNeedsResume(id, task.title, NotificationHelper.ResumeReason.TIME_LIMIT)
+                notifications.showNeedsResume(id, task.title, NotificationHelper.ResumeReason.TIME_LIMIT, task.toVault)
             }
             else -> {
                 // Lost network or another system stop: WorkManager runs this work again later.
@@ -225,12 +244,12 @@ class DownloadWorker @AssistedInject constructor(
         dao.transition(task.id, DownloadStatus.RUNNABLE, DownloadStatus.FAILED, error = message)
         progressStore.remove(task.id)
         notifications.cancel(task.id)
-        notifications.showFailed(task.id, task.title, message)
+        notifications.showFailed(task.id, task.title, message, task.toVault)
         return Result.success()
     }
 
-    private fun killProcesses(taskId: String) {
-        val killed = killer.killProcessesMentioning(workspace.processMarker(taskId))
+    private fun killProcesses(task: DownloadTask) {
+        val killed = killer.killProcessesMentioning(workspaceOf(task).processMarker(task.id))
         if (killed.isNotEmpty()) Log.i(TAG, "Stopped ${killed.size} leftover process(es)")
     }
 

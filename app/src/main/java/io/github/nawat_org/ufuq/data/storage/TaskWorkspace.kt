@@ -26,6 +26,9 @@ class TaskWorkspace(private val rootProvider: () -> File) {
     fun outputDir(taskId: String) = File(dir(taskId), "output")
     fun infoJson(taskId: String) = File(dir(taskId), "info.json")
 
+    /** Vault tasks only: the real title, kept here instead of in Room until the file is encrypted (§6H.5). */
+    fun titleFile(taskId: String) = File(dir(taskId), "title.txt")
+
     /** Appears in the command line of every process working on the task (see ProcessTreeKiller). */
     fun processMarker(taskId: String): String = dir(taskId).absolutePath + File.separator
 

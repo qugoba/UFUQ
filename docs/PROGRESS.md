@@ -109,6 +109,55 @@ release; not to be fixed in other sessions.
 - Unit tests 98/98, Lint 0 errors. **Nothing from 2026-12-05 is checked on the phone yet** (font,
   Downloads, History, Settings, aria2c): the developer chose to test everything at the end.
 
+## 2026-12-05 — Phase 4.5 (privacy: history toggle and vault)
+- **History toggle (§6G):** Settings → Privacy "Save history". Off: a finished download's row is
+  deleted once its file is saved, canceled rows go at once, Home hides "Recent downloads", and
+  History shows "History is paused". Turning it off asks whether to clear what is kept. "Clear
+  history" removes finished rows (never queued ones) and the in-memory thumbnails, and the files
+  only if "Also delete the files" is ticked (the app's own `content://` items only). History items
+  can be deleted one by one.
+- **Vault keys (§6H.3–4):** an AES-256 GCM Android Keystore key (StrongBox when available),
+  time-bound for 30 s to a strong biometric or the device credential, not invalidated by new
+  fingerprints. It encrypts a Tink `StreamingAead` keyset (`AES256_GCM_HKDF_1MB`) stored in
+  `filesDir/vault/key`. Setting up needs a secure lock screen and asks to authenticate after the key
+  is made. The keyset is in memory only while unlocked. `KeyPermanentlyInvalidatedException` shows
+  "The vault can't be opened" with "Reset vault".
+- **Files (§6H.2):** `vault/files/<uuid>` and `vault/thumbs/<uuid>`, random names, each bound to its
+  id through Tink's associated data; titles, sizes, durations and types live in the encrypted
+  `vault/index`, never in Room. Files not in the index are deleted at unlock.
+- **Tink detail:** its keyset-level seekable channel can't report its size before the first read
+  ("Cannot determine size before first read()-call"), so `VaultCipher.openChannel` reads one byte
+  first; playback uses the plaintext size from the index anyway.
+- **Downloading into the vault (§6H.5):** "Save to encrypted vault" in the picker and share sheet.
+  The task works in internal `vault-tmp/<taskId>`; its Room row has an empty title and no
+  thumbnail URL (the title waits in `vault-tmp/<taskId>/title.txt`); notifications say "Private
+  download" with `VISIBILITY_SECRET`. When yt-dlp finishes, the task becomes
+  `PENDING_VAULT_ENCRYPTION`; it is encrypted at once if the vault is open, otherwise at the next
+  unlock ("Unlock the vault to finish saving"). After a verified write the plaintext folder and the
+  row are deleted. Canceled vault rows are deleted too; `ENCRYPTING` rows left by a dead process
+  go back to pending at start; `vault-tmp` folders go only when their task is canceled or gone.
+- **Room 1 → 2:** `toVault` column, auto-migration (`app/schemas/.../2.json`).
+- **Move in / export (§6H.6, .8):** "Move to vault" on History items and "Move a file to the vault"
+  (system file picker; auto-lock waits while it is open). The file is encrypted and verified, then
+  the original deleted (Android asks first on API 30+ when the app doesn't own it). Export asks
+  "This file will become visible to other apps", decrypts straight into `Download/Ufuq` through the
+  MediaStore copy (no plaintext file in between), and can remove the file from the vault.
+- **Playback (§6H.7):** ExoPlayer with `VaultDataSource` on Tink's seekable channel; positions are
+  checked against the plaintext size; nothing decrypted is written to disk; no "Open with".
+- **Lock (§6H.4):** auto-lock immediately (default), after 1 or 5 minutes in the background, or
+  "Lock now"; locking drops the keyset, index and thumbnails and closes the player. `FLAG_SECURE`
+  on every vault screen and the player.
+- `MainActivity` is now a `FragmentActivity` (`BiometricPrompt` needs one).
+- **Tests:** `VaultCryptoTest` (8): round trip, seeking across 1 MB segments in a 3.5 MB file,
+  wrong key, a file renamed to another id, index and encrypted thumbnails (no title in plaintext on
+  disk), no plaintext or partial files left after saving, orphan cleanup, unsafe ids refused.
+  Unit tests 108/108, Lint 0 errors.
+- **Not checked on the phone yet** (final test round): setting up and unlocking with fingerprint
+  and PIN, auto-lock, a vault download with the vault open and locked, move in from History and
+  from the picker, export, playback and seeking, the screenshot block, history off and clear.
+- **Open:** below Android 11 the prompt allows any biometric; a weak one doesn't unlock the
+  Keystore key, and the app then asks for the PIN. To check on an old phone if one is available.
+
 ## 2026-12-05 — Phase 4 (share sheet)
 - **`ShareActivity`** (transparent, `ACTION_SEND` `text/plain`) shows the format picker over the app
   a link was shared from, with Stitch 03's header ("Ufuq · Quick download") and an "Open app"

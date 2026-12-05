@@ -106,7 +106,7 @@ private fun ShareRoute(viewModel: ShareViewModel, onOpenApp: () -> Unit, onClose
     // Without it Android hides download progress (API 33+). The download waits for the answer, so
     // the sheet doesn't close under the permission dialog.
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.pendingDownload?.let { (selector, audioFormat) -> viewModel.download(selector, audioFormat) }
+        viewModel.pendingDownload?.let { viewModel.download(it.formatSelector, it.audioFormat, it.toVault) }
         viewModel.pendingDownload = null
     }
 
@@ -115,16 +115,17 @@ private fun ShareRoute(viewModel: ShareViewModel, onOpenApp: () -> Unit, onClose
         isEnqueueing = state.isEnqueueing,
         onDismiss = onClose,
         onRetry = viewModel::retry,
-        onDownload = { selector, audioFormat ->
+        onDownload = { selector, audioFormat, toVault ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) {
-                viewModel.pendingDownload = selector to audioFormat
+                viewModel.pendingDownload = PendingDownload(selector, audioFormat, toVault)
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
-                viewModel.download(selector, audioFormat)
+                viewModel.download(selector, audioFormat, toVault)
             }
         },
+        vaultAvailable = state.vaultAvailable,
         header = { ShareHeader() },
         footer = {
             TextButton(onClick = onOpenApp, modifier = Modifier.fillMaxWidth().heightIn(min = UfuqTheme.dimens.minTouchTarget)) {

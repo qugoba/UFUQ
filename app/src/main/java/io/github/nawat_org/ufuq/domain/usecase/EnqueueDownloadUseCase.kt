@@ -13,11 +13,17 @@ class EnqueueDownloadUseCase @Inject constructor(
 ) {
     /**
      * Queues [media] with a yt-dlp format selector such as `bv*[height<=1080]+ba/b[height<=1080]`.
-     * Reuses the extraction's JSON, so the download doesn't extract again.
+     * Reuses the extraction's JSON, so the download doesn't extract again. With [toVault] the file
+     * goes into the encrypted vault instead of Downloads (§6H.5).
      *
      * @return the new task's id.
      */
-    suspend operator fun invoke(media: ExtractedMedia, formatSelector: String, audioFormat: AudioFormat? = null): String {
+    suspend operator fun invoke(
+        media: ExtractedMedia,
+        formatSelector: String,
+        audioFormat: AudioFormat? = null,
+        toVault: Boolean = false,
+    ): String {
         val url = media.info.webpageUrl?.let(MediaUrl::parse)
             ?: throw MediaExtractionException("The media has no web page URL to download from")
         return repository.enqueue(
@@ -29,6 +35,7 @@ class EnqueueDownloadUseCase @Inject constructor(
                 audioFormat = audioFormat,
                 infoJson = media.rawInfoJson,
                 infoJsonExtractedAtMillis = media.extractedAtMillis,
+                toVault = toVault,
             ),
         )
     }

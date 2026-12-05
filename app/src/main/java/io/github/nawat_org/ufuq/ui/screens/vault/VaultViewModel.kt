@@ -1,0 +1,215 @@
+package io.github.nawat_org.ufuq.ui.screens.vault
+
+import android.content.IntentSender
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.nawat_org.ufuq.data.vault.MoveInResult
+import io.github.nawat_org.ufuq.data.vault.VaultItem
+import io.github.nawat_org.ufuq.data.vault.VaultManager
+import io.github.nawat_org.ufuq.data.vault.VaultOutcome
+import io.github.nawat_org.ufuq.data.vault.VaultSaver
+import io.github.nawat_org.ufuq.data.vault.VaultState
+import io.github.nawat_org.ufuq.domain.model.DownloadStatus
+import io.github.nawat_org.ufuq.domain.repository.DownloadRepository
+import io.github.nawat_org.ufuq.ui.screens.history.HistoryFilter
+import java.io.IOException
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class VaultUiState(
+    val state: VaultState = VaultState.NOT_SET_UP,
+    /** Filtered, newest first. */
+    val items: List<VaultItem> = emptyList(),
+    val hasAny: Boolean = false,
+    val filter: HistoryFilter = HistoryFilter.ALL,
+    /** Vault downloads waiting to be encrypted (§6H.5). */
+    val pendingCount: Int = 0,
+    /** Setting up, unlocking or moving a file in. */
+    val isBusy: Boolean = false,
+)
+
+enum class VaultMessage {
+    SET_UP_FAILED,
+    UNLOCK_FAILED,
+    USE_DEVICE_CREDENTIAL,
+    EXPORTED,
+    EXPORT_FAILED,
+    MOVED_IN,
+    ORIGINAL_KEPT,
+    MOVE_FAILED,
+    DELETE_FAILED,
+}
+
+sealed interface VaultEvent {
+    data object Authenticate : VaultEvent
+    class Message(val message: VaultMessage) : VaultEvent
+    class AskToDeleteOriginal(val request: IntentSender) : VaultEvent
+}
+
+/** The Vault tab (SPEC §6H, DESIGN_BRIEF §7C, Stitch 08 and 09). */
+@HiltViewModel
+class VaultViewModel @Inject constructor(
+    private val vault: VaultManager,
+    private val saver: VaultSaver,
+    downloads: DownloadRepository,
+) : ViewModel() {
+
+    private val filterState = MutableStateFlow(HistoryFilter.ALL)
+    private val busyState = MutableStateFlow(false)
+
+    private val pendingCount = downloads.tasks.map { tasks ->
+        tasks.count { it.toVault && it.status in WAITING_FOR_VAULT }
+    }
+
+    val uiState: StateFlow<VaultUiState> =
+        combine(vault.state, vault.items, filterState, pendingCount, busyState) { state, items, filter, pending, busy ->
+            VaultUiState(
+                state = state,
+                items = filterItems(items, filter),
+                hasAny = items.isNotEmpty(),
+                filter = filter,
+                pendingCount = pending,
+                isBusy = busy,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VaultUiState(state = vault.state.value))
+
+    private val events = Channel<VaultEvent>(Channel.BUFFERED)
+    val eventFlow = events.receiveAsFlow()
+
+    /** Decrypted thumbnails, in memory only and dropped on lock. */
+    private val thumbnailState = MutableStateFlow<Map<String, ImageBitmap>>(emptyMap())
+    val thumbnails: StateFlow<Map<String, ImageBitmap>> = thumbnailState.asStateFlow()
+    private val requested = HashSet<String>()
+
+    init {
+        viewModelScope.launch {
+            vault.state.collect { state ->
+                if (state != VaultState.UNLOCKED) {
+                    requested.clear()
+                    thumbnailState.value = emptyMap()
+                }
+            }
+        }
+    }
+
+    fun onFilterChange(filter: HistoryFilter) {
+        filterState.value = filter
+    }
+
+    /** Step 1 of setting up: create the Keystore key, then the screen asks the user to authenticate. */
+    fun startSetUp() = busy {
+        if (vault.prepareSetUp() == VaultOutcome.SUCCESS) {
+            events.send(VaultEvent.Authenticate)
+        } else {
+            events.send(VaultEvent.Message(VaultMessage.SET_UP_FAILED))
+        }
+    }
+
+    fun finishSetUp() = busy {
+        val outcome = vault.finishSetUp()
+        if (outcome != VaultOutcome.SUCCESS) events.send(VaultEvent.Message(messageFor(outcome, VaultMessage.SET_UP_FAILED)))
+    }
+
+    /** Right after the user authenticated. */
+    fun unlock() = busy {
+        val outcome = vault.unlock()
+        if (outcome != VaultOutcome.SUCCESS) events.send(VaultEvent.Message(messageFor(outcome, VaultMessage.UNLOCK_FAILED)))
+    }
+
+    fun lock() = vault.lock()
+
+    fun reset() = busy { vault.reset() }
+
+    /** See [VaultManager.holdOpen]: while the file picker is open, auto-lock waits. */
+    fun holdOpen(): () -> Unit = vault.holdOpen()
+
+    fun moveIn(uri: Uri) = busy {
+        val message = when (val result = saver.moveIn(uri, title = null)) {
+            MoveInResult.Done -> VaultMessage.MOVED_IN
+            MoveInResult.OriginalKept -> VaultMessage.ORIGINAL_KEPT
+            is MoveInResult.NeedsDeletePermission -> {
+                events.send(VaultEvent.AskToDeleteOriginal(result.request))
+                null
+            }
+            MoveInResult.Locked, MoveInResult.Failed -> VaultMessage.MOVE_FAILED
+        }
+        message?.let { events.send(VaultEvent.Message(it)) }
+    }
+
+    fun export(item: VaultItem, removeAfter: Boolean) {
+        viewModelScope.launch {
+            val message = try {
+                saver.export(item, removeAfter)
+                VaultMessage.EXPORTED
+            } catch (e: IOException) {
+                VaultMessage.EXPORT_FAILED
+            }
+            events.send(VaultEvent.Message(message))
+        }
+    }
+
+    fun delete(item: VaultItem) {
+        viewModelScope.launch {
+            try {
+                vault.remove(item.id)
+            } catch (e: IOException) {
+                events.send(VaultEvent.Message(VaultMessage.DELETE_FAILED))
+            }
+        }
+    }
+
+    fun loadThumbnail(item: VaultItem) {
+        if (!item.hasThumbnail || !requested.add(item.id)) return
+        viewModelScope.launch {
+            val bitmap = withContext(Dispatchers.Default) {
+                vault.thumbnail(item.id)?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+            } ?: return@launch
+            if (vault.state.value == VaultState.UNLOCKED) thumbnailState.update { it + (item.id to bitmap) }
+        }
+    }
+
+    private fun busy(block: suspend () -> Unit) {
+        if (busyState.value) return
+        busyState.value = true
+        viewModelScope.launch {
+            try {
+                block()
+            } finally {
+                busyState.value = false
+            }
+        }
+    }
+
+    companion object {
+        private val WAITING_FOR_VAULT = setOf(DownloadStatus.PENDING_VAULT_ENCRYPTION, DownloadStatus.ENCRYPTING)
+
+        fun filterItems(items: List<VaultItem>, filter: HistoryFilter): List<VaultItem> = when (filter) {
+            HistoryFilter.ALL -> items
+            HistoryFilter.VIDEO -> items.filterNot { it.isAudio }
+            HistoryFilter.AUDIO -> items.filter { it.isAudio }
+        }
+
+        private fun messageFor(outcome: VaultOutcome, failure: VaultMessage) = when (outcome) {
+            // A weak biometric below Android 11 doesn't unlock the Keystore key; the PIN does.
+            VaultOutcome.NEEDS_AUTHENTICATION -> VaultMessage.USE_DEVICE_CREDENTIAL
+            else -> failure
+        }
+    }
+}

@@ -8,7 +8,10 @@ import io.github.nawat_org.ufuq.data.engine.EngineUpdateScheduler
 import io.github.nawat_org.ufuq.data.engine.YoutubeDLWrapper
 import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import io.github.nawat_org.ufuq.data.local.prefs.ThemeMode
+import io.github.nawat_org.ufuq.data.local.prefs.VaultAutoLock
+import io.github.nawat_org.ufuq.data.repository.HistoryCleaner
 import io.github.nawat_org.ufuq.domain.model.AudioFormat
+import io.github.nawat_org.ufuq.ui.components.clearThumbnailCache
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -29,18 +32,21 @@ data class SettingsUiState(
     val useAria2c: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
+    val historyEnabled: Boolean = true,
+    val vaultAutoLock: VaultAutoLock = VaultAutoLock.IMMEDIATELY,
 )
 
 data class EngineState(val version: String? = null, val isUpdating: Boolean = false)
 
-enum class EngineUpdateMessage { UPDATED, UP_TO_DATE, FAILED }
+enum class SettingsMessage { UPDATED, UP_TO_DATE, FAILED, HISTORY_CLEARED }
 
-/** Settings (DESIGN_BRIEF §7C.6): download defaults, engine and appearance. */
+/** Settings (DESIGN_BRIEF §7C.6): download defaults, engine, privacy and appearance. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val engine: YoutubeDLWrapper,
     private val updater: EngineUpdateScheduler,
+    private val historyCleaner: HistoryCleaner,
 ) : ViewModel() {
 
     private val downloadSettings = combine(
@@ -56,15 +62,23 @@ class SettingsViewModel @Inject constructor(
         settings.dynamicColor,
     ) { autoUpdate, aria2c, theme, dynamic -> SettingsUiState(autoUpdateEngine = autoUpdate, useAria2c = aria2c, themeMode = theme, dynamicColor = dynamic) }
 
+    private val privacySettings = combine(settings.historyEnabled, settings.vaultAutoLock) { history, autoLock -> history to autoLock }
+
     val uiState: StateFlow<SettingsUiState> =
-        combine(downloadSettings, otherSettings) { (height, audio, concurrent), other ->
-            other.copy(defaultHeight = height, defaultAudio = audio, concurrentDownloads = concurrent)
+        combine(downloadSettings, otherSettings, privacySettings) { (height, audio, concurrent), other, (history, autoLock) ->
+            other.copy(
+                defaultHeight = height,
+                defaultAudio = audio,
+                concurrentDownloads = concurrent,
+                historyEnabled = history,
+                vaultAutoLock = autoLock,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     private val engineState = MutableStateFlow(EngineState())
     val engineUiState: StateFlow<EngineState> = engineState.asStateFlow()
 
-    private val messages = Channel<EngineUpdateMessage>(Channel.BUFFERED)
+    private val messages = Channel<SettingsMessage>(Channel.BUFFERED)
     val messageFlow = messages.receiveAsFlow()
 
     init {
@@ -85,23 +99,39 @@ class SettingsViewModel @Inject constructor(
 
     fun setDynamicColor(enabled: Boolean) = save { settings.setDynamicColor(enabled) }
 
+    /** Turning history off can also clear what is kept (SPEC §6G). */
+    fun setHistoryEnabled(enabled: Boolean, clearExisting: Boolean = false) = save {
+        settings.setHistoryEnabled(enabled)
+        if (!enabled && clearExisting) clearHistoryNow(deleteFiles = false)
+    }
+
+    fun clearHistory(deleteFiles: Boolean) = save { clearHistoryNow(deleteFiles) }
+
+    fun setVaultAutoLock(policy: VaultAutoLock) = save { settings.setVaultAutoLock(policy) }
+
+    private suspend fun clearHistoryNow(deleteFiles: Boolean) {
+        historyCleaner.clear(deleteFiles)
+        clearThumbnailCache()
+        messages.send(SettingsMessage.HISTORY_CLEARED)
+    }
+
     fun updateEngine() {
         if (engineState.value.isUpdating) return
         engineState.value = engineState.value.copy(isUpdating = true)
         viewModelScope.launch {
             val message = try {
                 when (updater.updateNow()) {
-                    EngineUpdateResult.UPDATED -> EngineUpdateMessage.UPDATED
-                    EngineUpdateResult.UP_TO_DATE -> EngineUpdateMessage.UP_TO_DATE
+                    EngineUpdateResult.UPDATED -> SettingsMessage.UPDATED
+                    EngineUpdateResult.UP_TO_DATE -> SettingsMessage.UP_TO_DATE
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                EngineUpdateMessage.FAILED
+                SettingsMessage.FAILED
             }
             engineState.value = engineState.value.copy(isUpdating = false)
             messages.send(message)
-            if (message == EngineUpdateMessage.UPDATED) loadVersion()
+            if (message == SettingsMessage.UPDATED) loadVersion()
         }
     }
 

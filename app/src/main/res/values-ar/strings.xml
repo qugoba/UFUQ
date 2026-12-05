@@ -32,7 +32,6 @@
     <string name="nav_history">السجل</string>
     <string name="nav_vault">الخزنة</string>
     <string name="nav_settings">الإعدادات</string>
-    <string name="coming_soon">شاشة %1$s قادمة في الخطوات التالية.</string>
 
     <!-- Home -->
     <string name="url_label">الصق رابط فيديو</string>
@@ -94,6 +93,103 @@
     <string name="share_quick_download">تنزيل سريع</string>
     <string name="share_open_app">فتح التطبيق</string>
     <string name="share_no_link">لم يُعثر على رابط في النص المُشارَك</string>
+
+    <!-- Vault (Phase 4.5) -->
+    <string name="vault_private_download">تنزيل خاص</string>
+    <string name="notification_saved_to_vault">حُفظ في الخزنة</string>
+    <string name="notification_unlock_to_save">افتح الخزنة لإكمال الحفظ</string>
+
+    <string name="action_delete">حذف</string>
+    <string name="picker_save_to_vault">حفظ في الخزنة المشفّرة</string>
+    <string name="picker_save_to_vault_note">مخفي عن التطبيقات الأخرى ولا يُحفظ في التنزيلات</string>
+
+    <!-- History: privacy (Phase 4.5) -->
+    <string name="history_delete_title">حذف من السجل؟</string>
+    <string name="history_delete_body">يُزال العنصر من قائمة أُفُق.</string>
+    <string name="history_delete_file">احذف الملف أيضًا</string>
+    <string name="history_file_kept">تعذّر حذف الملف، وما زال في Download/Ufuq</string>
+    <string name="history_move_to_vault">نقل إلى الخزنة</string>
+    <string name="history_moved_to_vault">نُقل إلى الخزنة</string>
+    <string name="history_original_kept">صار في الخزنة، لكن تعذّر حذف الأصل</string>
+    <string name="history_move_failed">تعذّر نقل الملف إلى الخزنة</string>
+    <string name="history_vault_locked">افتح الخزنة أولًا من تبويب الخزنة</string>
+    <string name="history_paused_title">السجل متوقف</string>
+    <string name="history_paused_body">ملفاتك باقية في Download/Ufuq، لكن أُفُق لا يحتفظ بقائمة.</string>
+    <string name="history_enable">تفعيل السجل</string>
+    <string name="history_privacy_settings">إعدادات الخصوصية</string>
+
+    <!-- Settings: privacy (Phase 4.5) -->
+    <string name="settings_privacy">الخصوصية</string>
+    <string name="settings_save_history">حفظ السجل</string>
+    <string name="settings_save_history_summary">الاحتفاظ بقائمة التنزيلات المكتملة</string>
+    <string name="settings_history_off_title">إيقاف السجل؟</string>
+    <string name="settings_history_off_body">لن تُضاف التنزيلات الجديدة إلى القائمة. تبقى الملفات في Download/Ufuq.</string>
+    <string name="settings_history_off_clear">امسح السجل الحالي أيضًا</string>
+    <string name="settings_history_off_confirm">إيقاف</string>
+    <string name="settings_clear_history">مسح السجل</string>
+    <string name="settings_clear_history_title">مسح السجل؟</string>
+    <string name="settings_clear_history_body">تُزال التنزيلات المكتملة من القائمة، وتبقى التنزيلات الجارية.</string>
+    <string name="settings_clear_history_files">احذف الملفات أيضًا</string>
+    <string name="settings_clear_history_confirm">مسح</string>
+    <string name="settings_history_cleared">مُسح السجل</string>
+    <string name="settings_vault_auto_lock">القفل التلقائي للخزنة</string>
+    <string name="settings_auto_lock_immediately">فورًا</string>
+    <string name="settings_auto_lock_one_minute">بعد دقيقة</string>
+    <string name="settings_auto_lock_five_minutes">بعد ٥ دقائق</string>
+
+    <!-- Vault screen (Phase 4.5) -->
+    <string name="vault_open">فتح الخزنة</string>
+    <string name="vault_setup_title">الخزنة المشفّرة</string>
+    <string name="vault_setup_body">احتفظ بملفات مشفّرة داخل أُفُق، مخفية عن المعرض والتطبيقات الأخرى. افتحها ببصمتك أو بقفل الشاشة.</string>
+    <string name="vault_warning_no_recovery">لا توجد طريقة استرجاع: حذف أُفُق أو مسح بياناته أو إزالة قفل الشاشة يحذف المفتاح، ومعه كل ملفات الخزنة.</string>
+    <string name="vault_warning_root">الخزنة تحمي من التطبيقات الأخرى ومن الاطلاع العابر، لا من جوال مكسور الحماية (روت).</string>
+    <string name="vault_setup_action">إعداد الخزنة</string>
+    <string name="vault_setup_failed">تعذّر إعداد الخزنة</string>
+    <string name="vault_needs_screen_lock">ضع رمزًا أو نمطًا أو كلمة مرور لجوالك أولًا.</string>
+    <string name="vault_open_security_settings">فتح إعدادات الأمان</string>
+    <string name="vault_prompt_title">فتح الخزنة</string>
+    <string name="vault_prompt_subtitle">استخدم بصمتك أو قفل الشاشة</string>
+    <string name="vault_locked_title">الخزنة مقفلة</string>
+    <string name="vault_locked_body">الملفات هنا مشفّرة ومخفية عن التطبيقات الأخرى.</string>
+    <string name="vault_unlock">فتح</string>
+    <string name="vault_unlock_failed">تعذّر فتح الخزنة</string>
+    <string name="vault_use_pin">لم يفتح ذلك المفتاح. جرّب الرمز أو النمط أو كلمة المرور.</string>
+    <string name="vault_security_note">AES-256-GCM · لقطات الشاشة محظورة</string>
+    <string name="vault_key_lost_title">لا يمكن فتح الخزنة</string>
+    <string name="vault_key_lost_body">حُذف مفتاحها، مثلًا لأن قفل الشاشة أُزيل. لا يمكن استرجاع الملفات التي فيها.</string>
+    <string name="vault_reset">إعادة ضبط الخزنة</string>
+    <string name="vault_reset_title">إعادة ضبط الخزنة؟</string>
+    <string name="vault_reset_body">تُحذف كل ملفات الخزنة نهائيًا.</string>
+    <string name="vault_lock_now">اقفل الآن</string>
+    <string name="vault_banner">كل الملفات مشفّرة · تُقفل تلقائيًا عند الخروج</string>
+    <string name="vault_empty">لا ملفات بعد. فعّل \"حفظ في الخزنة المشفّرة\" عند التنزيل، أو انقل ملفًا إليها.</string>
+    <string name="vault_move_in">نقل ملف إلى الخزنة</string>
+    <string name="vault_play">تشغيل</string>
+    <string name="vault_export">تصدير</string>
+    <string name="vault_export_title">تصدير إلى Download/Ufuq؟</string>
+    <string name="vault_export_body">سيصبح هذا الملف مرئيًا للتطبيقات الأخرى.</string>
+    <string name="vault_export_remove">أزله من الخزنة</string>
+    <string name="vault_exported">حُفظ في Download/Ufuq</string>
+    <string name="vault_export_failed">تعذّر تصدير الملف</string>
+    <string name="vault_delete_title">حذف من الخزنة؟</string>
+    <string name="vault_delete_body">سيُحذف الملف نهائيًا.</string>
+    <string name="vault_delete_failed">تعذّر حذف الملف</string>
+    <plurals name="vault_pending">
+        <item quantity="zero">افتح الخزنة لإكمال حفظ %d تنزيل خاص</item>
+        <item quantity="one">افتح الخزنة لإكمال حفظ تنزيل خاص واحد</item>
+        <item quantity="two">افتح الخزنة لإكمال حفظ تنزيلين خاصين</item>
+        <item quantity="few">افتح الخزنة لإكمال حفظ %d تنزيلات خاصة</item>
+        <item quantity="many">افتح الخزنة لإكمال حفظ %d تنزيلًا خاصًا</item>
+        <item quantity="other">افتح الخزنة لإكمال حفظ %d تنزيل خاص</item>
+    </plurals>
+    <plurals name="vault_saving">
+        <item quantity="zero">جارٍ حفظ %d تنزيل خاص…</item>
+        <item quantity="one">جارٍ حفظ تنزيل خاص واحد…</item>
+        <item quantity="two">جارٍ حفظ تنزيلين خاصين…</item>
+        <item quantity="few">جارٍ حفظ %d تنزيلات خاصة…</item>
+        <item quantity="many">جارٍ حفظ %d تنزيلًا خاصًا…</item>
+        <item quantity="other">جارٍ حفظ %d تنزيل خاص…</item>
+    </plurals>
 
     <!-- Task status -->
     <string name="status_queued">في الانتظار</string>

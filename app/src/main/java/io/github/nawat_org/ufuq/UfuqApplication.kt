@@ -14,6 +14,11 @@ import io.github.nawat_org.ufuq.data.engine.YoutubeDLWrapper
 import io.github.nawat_org.ufuq.data.local.db.DownloadTaskDao
 import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import io.github.nawat_org.ufuq.data.storage.TaskWorkspace
+import io.github.nawat_org.ufuq.data.vault.VaultManager
+import io.github.nawat_org.ufuq.data.vault.VaultSaver
+import io.github.nawat_org.ufuq.data.vault.VaultState
+import io.github.nawat_org.ufuq.data.vault.resetInterruptedEncryption
+import io.github.nawat_org.ufuq.di.VaultWorkspace
 import io.github.nawat_org.ufuq.domain.model.DownloadStatus
 import io.github.nawat_org.ufuq.domain.repository.DownloadRepository
 import io.github.nawat_org.ufuq.worker.NotificationHelper
@@ -52,6 +57,16 @@ class UfuqApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var notifications: NotificationHelper
 
+    @Inject
+    @VaultWorkspace
+    lateinit var vaultWorkspace: TaskWorkspace
+
+    @Inject
+    lateinit var vault: VaultManager
+
+    @Inject
+    lateinit var vaultSaver: VaultSaver
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -60,11 +75,20 @@ class UfuqApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         notifications.createChannels()
-        // Delete working folders of tasks that finished, failed or are gone (§6D.3). The vault has its own cleanup.
+        // Delete working folders of tasks that finished, failed or are gone (§6D.3).
         applicationScope.launch(Dispatchers.IO) {
             val keep = downloadTasks.idsWithStatus(DownloadStatus.KEEPS_FILES.map { it.name }).toSet()
             val deleted = workspace.deleteAllExcept(keep)
             if (deleted > 0) Log.i(TAG, "Deleted $deleted unused task folder(s)")
+            // The vault's own cleanup (§6H.5): encryption cut off by a dead process starts over, and
+            // a vault-tmp folder goes only when its task is canceled or gone (failed ones can retry).
+            downloadTasks.resetInterruptedEncryption()
+            val keepVault = downloadTasks.idsWithStatus((DownloadStatus.KEEPS_FILES + DownloadStatus.FAILED).map { it.name }).toSet()
+            vaultWorkspace.deleteAllExcept(keepVault)
+        }
+        // Waiting vault downloads are encrypted as soon as the vault is unlocked (§6H.5).
+        applicationScope.launch {
+            vault.state.collect { if (it == VaultState.UNLOCKED) vaultSaver.finishPending() }
         }
         // Prepare the engine early so the first link doesn't wait for it. If this fails, the first
         // request tries again and reports the error.
@@ -81,6 +105,12 @@ class UfuqApplication : Application(), Configuration.Provider {
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
                     engineUpdates.startIfDue()
+                    vault.onAppForeground()
+                }
+
+                // Vault auto-lock (§6H.4).
+                override fun onStop(owner: LifecycleOwner) {
+                    vault.onAppBackground()
                 }
             },
         )

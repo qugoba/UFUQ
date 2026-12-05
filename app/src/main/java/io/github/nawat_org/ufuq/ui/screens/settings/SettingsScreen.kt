@@ -68,7 +68,9 @@ import io.github.nawat_org.ufuq.BuildConfig
 import io.github.nawat_org.ufuq.R
 import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import io.github.nawat_org.ufuq.data.local.prefs.ThemeMode
+import io.github.nawat_org.ufuq.data.local.prefs.VaultAutoLock
 import io.github.nawat_org.ufuq.domain.model.AudioFormat
+import io.github.nawat_org.ufuq.ui.components.ConfirmDialog
 import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 
 private const val SOURCE_URL = "https://github.com/qugoba/UFUQ"
@@ -80,9 +82,10 @@ fun SettingsRoute(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMod
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val messageTexts = mapOf(
-        EngineUpdateMessage.UPDATED to stringResource(R.string.settings_engine_updated),
-        EngineUpdateMessage.UP_TO_DATE to stringResource(R.string.settings_engine_up_to_date),
-        EngineUpdateMessage.FAILED to stringResource(R.string.settings_engine_update_failed),
+        SettingsMessage.UPDATED to stringResource(R.string.settings_engine_updated),
+        SettingsMessage.UP_TO_DATE to stringResource(R.string.settings_engine_up_to_date),
+        SettingsMessage.FAILED to stringResource(R.string.settings_engine_update_failed),
+        SettingsMessage.HISTORY_CLEARED to stringResource(R.string.settings_history_cleared),
     )
     LaunchedEffect(Unit) {
         viewModel.messageFlow.collect { snackbar.showSnackbar(messageTexts.getValue(it)) }
@@ -120,6 +123,9 @@ fun SettingsRoute(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMod
             onAria2c = viewModel::setUseAria2c,
             onThemeMode = viewModel::setThemeMode,
             onDynamicColor = viewModel::setDynamicColor,
+            onHistoryEnabled = viewModel::setHistoryEnabled,
+            onClearHistory = viewModel::clearHistory,
+            onVaultAutoLock = viewModel::setVaultAutoLock,
             onLanguage = {
                 // Android 13+ has a per-app language screen; it uses res/xml/locales_config.xml.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -150,11 +156,14 @@ data class SettingsActions(
     val onAria2c: (Boolean) -> Unit = {},
     val onThemeMode: (ThemeMode) -> Unit = {},
     val onDynamicColor: (Boolean) -> Unit = {},
+    val onHistoryEnabled: (enabled: Boolean, clearExisting: Boolean) -> Unit = { _, _ -> },
+    val onClearHistory: (deleteFiles: Boolean) -> Unit = {},
+    val onVaultAutoLock: (VaultAutoLock) -> Unit = {},
     val onLanguage: () -> Unit = {},
     val onSourceCode: () -> Unit = {},
 )
 
-/** Layout from design/screens/06-settings. Vault, cookies and history settings come with their phases. */
+/** Layout from design/screens/06-settings. Cookie settings come with Phase 5. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -242,6 +251,25 @@ fun SettingsScreen(
                 SwitchRow(R.string.settings_aria2c, R.string.settings_aria2c_summary, state.useAria2c, actions.onAria2c)
             }
 
+            Section(R.string.settings_privacy) {
+                SettingRow(
+                    title = stringResource(R.string.settings_save_history),
+                    summary = stringResource(R.string.settings_save_history_summary),
+                    modifier = Modifier.toggleable(
+                        value = state.historyEnabled,
+                        role = Role.Switch,
+                        // Turning it off asks whether to clear what is kept (SPEC §6G).
+                        onValueChange = { on -> if (on) actions.onHistoryEnabled(true, false) else dialog = SettingsDialog.HISTORY_OFF },
+                    ),
+                ) {
+                    Switch(checked = state.historyEnabled, onCheckedChange = null)
+                }
+                SettingRow(title = stringResource(R.string.settings_clear_history), titleColor = colors.error, onClick = { dialog = SettingsDialog.CLEAR_HISTORY }) {
+                    Icon(painterResource(R.drawable.ic_close), contentDescription = null, tint = colors.error)
+                }
+                ValueRow(R.string.settings_vault_auto_lock, stringResource(autoLockLabel(state.vaultAutoLock))) { dialog = SettingsDialog.AUTO_LOCK }
+            }
+
             Section(R.string.settings_appearance) {
                 ValueRow(R.string.settings_theme, stringResource(themeLabel(state.themeMode))) { dialog = SettingsDialog.THEME }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -298,11 +326,48 @@ fun SettingsScreen(
             onSelect = actions.onThemeMode,
             onDismiss = { dialog = null },
         )
+        SettingsDialog.HISTORY_OFF -> ConfirmDialog(
+            title = stringResource(R.string.settings_history_off_title),
+            text = stringResource(R.string.settings_history_off_body),
+            confirmLabel = stringResource(R.string.settings_history_off_confirm),
+            checkboxLabel = stringResource(R.string.settings_history_off_clear),
+            onConfirm = { clear ->
+                actions.onHistoryEnabled(false, clear)
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.CLEAR_HISTORY -> ConfirmDialog(
+            title = stringResource(R.string.settings_clear_history_title),
+            text = stringResource(R.string.settings_clear_history_body),
+            confirmLabel = stringResource(R.string.settings_clear_history_confirm),
+            checkboxLabel = stringResource(R.string.settings_clear_history_files),
+            destructive = true,
+            onConfirm = { deleteFiles ->
+                actions.onClearHistory(deleteFiles)
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+        SettingsDialog.AUTO_LOCK -> ChoiceDialog(
+            title = R.string.settings_vault_auto_lock,
+            options = VaultAutoLock.entries,
+            selected = state.vaultAutoLock,
+            label = { stringResource(autoLockLabel(it)) },
+            onSelect = actions.onVaultAutoLock,
+            onDismiss = { dialog = null },
+        )
         null -> Unit
     }
 }
 
-private enum class SettingsDialog { QUALITY, AUDIO, THEME }
+private enum class SettingsDialog { QUALITY, AUDIO, THEME, HISTORY_OFF, CLEAR_HISTORY, AUTO_LOCK }
+
+private fun autoLockLabel(policy: VaultAutoLock) = when (policy) {
+    VaultAutoLock.IMMEDIATELY -> R.string.settings_auto_lock_immediately
+    VaultAutoLock.ONE_MINUTE -> R.string.settings_auto_lock_one_minute
+    VaultAutoLock.FIVE_MINUTES -> R.string.settings_auto_lock_five_minutes
+}
 
 @Composable
 private fun Section(@StringRes title: Int, content: @Composable () -> Unit) {

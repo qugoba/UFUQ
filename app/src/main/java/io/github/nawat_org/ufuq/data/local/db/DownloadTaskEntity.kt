@@ -1,5 +1,6 @@
 package io.github.nawat_org.ufuq.data.local.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -23,6 +24,8 @@ data class DownloadTaskEntity(
     val fileName: String? = null,
     val sizeBytes: Long? = null,
     val errorMessage: String? = null,
+    /** A vault download (§6H.5): the title is empty and there is no thumbnail URL. */
+    @ColumnInfo(defaultValue = "0") val toVault: Boolean = false,
 ) {
     fun toDomain() = DownloadTask(
         id = id,
@@ -38,5 +41,6 @@ data class DownloadTaskEntity(
         fileName = fileName,
         sizeBytes = sizeBytes,
         errorMessage = errorMessage,
+        toVault = toVault,
     )
 }

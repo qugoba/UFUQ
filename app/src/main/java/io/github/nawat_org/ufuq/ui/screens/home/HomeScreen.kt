@@ -139,10 +139,11 @@ fun HomeRoute(
             isEnqueueing = state.isEnqueueing,
             onDismiss = viewModel::closePicker,
             onRetry = viewModel::openPicker,
-            onDownload = { selector, audioFormat ->
+            onDownload = { selector, audioFormat, toVault ->
                 askForNotificationsIfNeeded()
-                viewModel.download(selector, audioFormat)
+                viewModel.download(selector, audioFormat, toVault)
             },
+            vaultAvailable = state.vaultAvailable,
         )
     }
 }
