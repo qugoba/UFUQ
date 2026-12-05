@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.nawat_org.ufuq.domain.model.AudioFormat
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -13,6 +15,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** User preferences. If they can't be read, the defaults apply. */
 @Singleton
@@ -29,6 +33,24 @@ class SettingsStore @Inject constructor(
         .map { (it[MAX_CONCURRENT_DOWNLOADS] ?: DEFAULT_CONCURRENT_DOWNLOADS).coerceIn(1, MAX_CONCURRENT_DOWNLOADS_LIMIT) }
         .distinctUntilChanged()
 
+    /** The video height the picker selects first; null picks the best available. */
+    val defaultVideoHeight: Flow<Int?> = preferences.map { prefs -> prefs[DEFAULT_VIDEO_HEIGHT]?.takeIf { it > 0 } }
+
+    /** The audio choice the picker selects first; null is the original stream. */
+    val defaultAudioFormat: Flow<AudioFormat?> = preferences.map { prefs ->
+        prefs[DEFAULT_AUDIO_FORMAT]?.let { name -> AudioFormat.entries.firstOrNull { it.name == name } }
+    }
+
+    /** aria2c for direct files on sites other than YouTube (§6I.3). Opt-in, off by default. */
+    val useAria2c: Flow<Boolean> = preferences.map { it[USE_ARIA2C] ?: false }
+
+    val themeMode: Flow<ThemeMode> = preferences.map { prefs ->
+        ThemeMode.entries.firstOrNull { it.name == prefs[THEME_MODE] } ?: ThemeMode.SYSTEM
+    }
+
+    /** Android 12+ wallpaper colors instead of the brand colors. Opt-in (DESIGN_BRIEF §7B). */
+    val dynamicColor: Flow<Boolean> = preferences.map { it[DYNAMIC_COLOR] ?: false }
+
     suspend fun setAutoUpdateEngine(enabled: Boolean) {
         dataStore.edit { it[AUTO_UPDATE_ENGINE] = enabled }
     }
@@ -37,11 +59,36 @@ class SettingsStore @Inject constructor(
         dataStore.edit { it[MAX_CONCURRENT_DOWNLOADS] = count.coerceIn(1, MAX_CONCURRENT_DOWNLOADS_LIMIT) }
     }
 
+    suspend fun setDefaultVideoHeight(height: Int?) {
+        dataStore.edit { it[DEFAULT_VIDEO_HEIGHT] = height ?: 0 }
+    }
+
+    suspend fun setDefaultAudioFormat(format: AudioFormat?) {
+        dataStore.edit { prefs -> if (format == null) prefs.remove(DEFAULT_AUDIO_FORMAT) else prefs[DEFAULT_AUDIO_FORMAT] = format.name }
+    }
+
+    suspend fun setUseAria2c(enabled: Boolean) {
+        dataStore.edit { it[USE_ARIA2C] = enabled }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { it[THEME_MODE] = mode.name }
+    }
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        dataStore.edit { it[DYNAMIC_COLOR] = enabled }
+    }
+
     companion object {
         const val DEFAULT_CONCURRENT_DOWNLOADS = 2
         const val MAX_CONCURRENT_DOWNLOADS_LIMIT = 3
 
         private val AUTO_UPDATE_ENGINE = booleanPreferencesKey("auto_update_engine")
         private val MAX_CONCURRENT_DOWNLOADS = intPreferencesKey("max_concurrent_downloads")
+        private val DEFAULT_VIDEO_HEIGHT = intPreferencesKey("default_video_height")
+        private val DEFAULT_AUDIO_FORMAT = stringPreferencesKey("default_audio_format")
+        private val USE_ARIA2C = booleanPreferencesKey("use_aria2c")
+        private val THEME_MODE = stringPreferencesKey("theme_mode")
+        private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
     }
 }

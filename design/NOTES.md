@@ -46,9 +46,8 @@ other screens follow it when their phase step is built.
   that step again.
 - **Status line:** the chip already names the status, so the line leaves out "Downloading" and shows
   percent, size, speed and time left; other phases (video, audio, merging) stay in the line.
-- **Icons:** only existing icon files are used: download, pause, error and lock in the chips;
-  Merging and Queued chips have no icon (Stitch: `call_merge`, `downloading`, `pause_circle`). The
-  empty state shows the download icon in a rounded box instead of Stitch's horizon drawing.
+- **Icons:** Stitch's chip icons (`downloading`, `call_merge`, `pause_circle`, `error`); Queued has
+  none. The empty state shows the download icon in a rounded box instead of Stitch's horizon drawing.
 - **Paused cards** show no progress bar: live progress is in memory only (SPEC §6E) and is gone
   once the task stops.
 
@@ -59,9 +58,26 @@ other screens follow it when their phase step is built.
   original-audio download from YouTube can be a `.webm` file.
 - **Long-press menu has Open and Share only.** Stitch also has Delete; deleting files through
   MediaStore comes with "Clear history" (SPEC §6G, Phase 4.5). "History is paused" is Phase 4.5 too.
-- **No icons** in the search field, the filter chips and the menu (Stitch: `search`, `check`,
-  `open_in_new`, `share`, `delete`): those icon files don't exist yet, and downloading them needs
-  the developer's OK. Material 3 shows these components fine without icons.
+
+## Settings (Phase 3, step 3)
+- **Sections:** Downloads, Engine, Appearance and About. Stitch's Privacy (history, vault) and
+  Cookies sections come with Phases 4.5 and 5.
+- **Download folder** is shown, not chosen: the MediaStore copy to `Download/Ufuq` is the only
+  export path (CLAUDE.md rule 12), so the row has no action.
+- **Allow notifications** appears only while notifications are off (Android 13+); after Android
+  stops asking, it opens the system notification settings.
+- **Theme:** System, Light or Dark, plus **Wallpaper colors** (Dynamic Color, Android 12+, off by
+  default, DESIGN_BRIEF §7B).
+- **Language** opens Android 13+'s per-app language screen (`res/xml/locales_config.xml`) instead of
+  Stitch's Arabic/English toggle: switching inside the app would need AppCompat. Hidden below 13.
+- **Choices** (quality, audio format, theme) open a dialog with radio buttons.
+- **aria2c** is off by default and never used for YouTube (SPEC §6I.3).
+
+## Icons
+Material Symbols Rounded from `google/material-design-icons` (Apache 2.0), downloaded with the
+developer's OK on 2026-12-05: arrow_back, chevron_right, search, share, open_in_new, check,
+downloading, call_merge, pause_circle, system_update, folder_open. Directional ones
+(arrow_back, chevron_right, call_merge, open_in_new) carry `autoMirrored`.
 
 ## Format picker (Phase 3, step 2)
 - **Loading:** Stitch's placeholders for thumbnail and title, plus a line that extraction can take

@@ -53,7 +53,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import io.github.nawat_org.ufuq.R
 import io.github.nawat_org.ufuq.domain.model.AudioFormat
 import io.github.nawat_org.ufuq.domain.model.AudioOption
-import io.github.nawat_org.ufuq.domain.model.DownloadOptions
 import io.github.nawat_org.ufuq.domain.model.DownloadOptionsBuilder
 import io.github.nawat_org.ufuq.domain.model.ExtractedMedia
 import io.github.nawat_org.ufuq.domain.model.FormatItem
@@ -108,7 +107,7 @@ private fun FormatPickerContent(
             PickerState.Hidden -> Unit
             PickerState.Loading -> LoadingPicker()
             is PickerState.Failed -> FailedPicker(picker.details, onRetry)
-            is PickerState.Loaded -> LoadedPicker(picker.media, picker.options, isEnqueueing, onDownload)
+            is PickerState.Loaded -> LoadedPicker(picker, isEnqueueing, onDownload)
         }
     }
 }
@@ -186,13 +185,14 @@ private fun Thumbnail(url: String?, placeholderColor: Color = MaterialTheme.colo
 }
 
 @Composable
-private fun LoadedPicker(media: ExtractedMedia, options: DownloadOptions, isEnqueueing: Boolean, onDownload: (String, AudioFormat?) -> Unit) {
+private fun LoadedPicker(picker: PickerState.Loaded, isEnqueueing: Boolean, onDownload: (String, AudioFormat?) -> Unit) {
     val dimens = UfuqTheme.dimens
-    val info = media.info
+    val options = picker.options
+    val info = picker.media.info
     // 0 = video, 1 = audio. Audio-only media starts (and stays) on audio.
     var tab by rememberSaveable { mutableIntStateOf(if (options.video.isEmpty()) 1 else 0) }
-    var videoIndex by rememberSaveable { mutableIntStateOf(0) }
-    var audioIndex by rememberSaveable { mutableIntStateOf(0) }
+    var videoIndex by rememberSaveable { mutableIntStateOf(picker.videoIndex) }
+    var audioIndex by rememberSaveable { mutableIntStateOf(picker.audioIndex) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
         Thumbnail(url = info.thumbnailUrl)

@@ -1,6 +1,7 @@
 package io.github.nawat_org.ufuq.data.engine
 
 import android.content.Context
+import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -52,6 +53,8 @@ class YoutubeDLWrapper @Inject constructor(
             withContext(Dispatchers.IO) {
                 YoutubeDL.getInstance().init(context)
                 FFmpeg.getInstance().init(context)
+                // Unpacks aria2c for the opt-in downloader setting (§6I.3).
+                Aria2c.getInstance().init(context)
             }
             initialized = true
         }
@@ -97,6 +100,13 @@ class YoutubeDLWrapper @Inject constructor(
             }
         }
     }
+
+    /**
+     * The installed yt-dlp version, e.g. "2026.11.23", as yt-dlp itself reports it. The library's
+     * own `version()` only knows about its updater, which isn't used (CLAUDE.md rule 3).
+     */
+    suspend fun ytDlpVersion(): String? =
+        execute(newRequest().addOption("--version")).out.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
 
     // Without --cache-dir the library adds --no-cache-dir, which turns yt-dlp's cache off.
     private fun YoutubeDLRequest.withDefaults(): YoutubeDLRequest =

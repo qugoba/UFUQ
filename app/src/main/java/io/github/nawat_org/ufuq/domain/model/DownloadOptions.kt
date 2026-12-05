@@ -20,7 +20,19 @@ data class AudioOption(
     val formatSelector: String,
 )
 
-data class DownloadOptions(val video: List<VideoOption>, val audio: List<AudioOption>)
+data class DownloadOptions(val video: List<VideoOption>, val audio: List<AudioOption>) {
+    /**
+     * The video option the picker selects first for the default quality [height] (null = best):
+     * the tallest at or below it, or the lowest one if all are taller. [video] is highest first.
+     */
+    fun defaultVideoIndex(height: Int?): Int {
+        if (height == null || video.isEmpty()) return 0
+        return video.indexOfFirst { it.height <= height }.takeIf { it >= 0 } ?: video.lastIndex
+    }
+
+    /** The audio option for the default format [format] (null = original), or the first one. */
+    fun defaultAudioIndex(format: AudioFormat?): Int = audio.indexOfFirst { it.convertTo == format }.coerceAtLeast(0)
+}
 
 /**
  * Turns yt-dlp's format list into the choices the format picker shows (DESIGN_BRIEF §7C.2).

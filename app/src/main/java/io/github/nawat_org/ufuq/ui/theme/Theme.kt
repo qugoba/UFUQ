@@ -1,6 +1,10 @@
 package io.github.nawat_org.ufuq.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -86,12 +90,19 @@ private val UfuqTypography = Typography().run {
 
 /**
  * The brand scheme is the default. Dynamic Color is an opt-in setting (default off) so the brand
- * stays recognizable (DESIGN_BRIEF §7B); the switch arrives with the Settings screen.
+ * stays recognizable (DESIGN_BRIEF §7B); it needs Android 12+.
  */
 @Composable
-fun UfuqTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun UfuqTheme(darkTheme: Boolean = isSystemInDarkTheme(), dynamicColor: Boolean = false, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val colorScheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        darkTheme -> DarkColors
+        else -> LightColors
+    }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = colorScheme,
         typography = UfuqTypography,
         shapes = UfuqShapes,
     ) {

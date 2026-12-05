@@ -19,6 +19,7 @@ import io.github.nawat_org.ufuq.data.engine.YtDlpEvent
 import io.github.nawat_org.ufuq.data.engine.YtDlpOutputParser
 import io.github.nawat_org.ufuq.data.local.db.DownloadTaskDao
 import io.github.nawat_org.ufuq.data.local.db.transition
+import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import io.github.nawat_org.ufuq.data.repository.ConcurrencyController
 import io.github.nawat_org.ufuq.data.repository.InMemoryProgressStore
 import io.github.nawat_org.ufuq.data.storage.ExportException
@@ -32,6 +33,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -57,6 +59,7 @@ class DownloadWorker @AssistedInject constructor(
     private val notifications: NotificationHelper,
     private val wifiLock: WifiLockController,
     private val killer: ProcessTreeKiller,
+    private val settings: SettingsStore,
 ) : CoroutineWorker(context, params) {
 
     private val taskId: String? get() = inputData.getString(KEY_TASK_ID)
@@ -109,6 +112,7 @@ class DownloadWorker @AssistedInject constructor(
                 tempDir = workspace.tempDir(id).absolutePath,
                 outputDir = workspace.outputDir(id).absolutePath,
                 infoJsonPath = infoJson?.absolutePath,
+                useAria2c = settings.useAria2c.first() && !DownloadCommand.isYouTube(task.url),
             ).forEach { option -> option.value?.let { request.addOption(option.name, it) } ?: request.addOption(option.name) }
 
             runYtDlp(task, request, startStatus)

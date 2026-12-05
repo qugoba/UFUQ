@@ -3,6 +3,7 @@ package io.github.nawat_org.ufuq.ui.screens.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import io.github.nawat_org.ufuq.domain.model.AudioFormat
 import io.github.nawat_org.ufuq.domain.model.DownloadOptions
 import io.github.nawat_org.ufuq.domain.model.DownloadOptionsBuilder
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -34,7 +36,8 @@ data class RecentDownload(val task: DownloadTask, val progress: DownloadProgress
 sealed interface PickerState {
     data object Hidden : PickerState
     data object Loading : PickerState
-    data class Loaded(val media: ExtractedMedia, val options: DownloadOptions) : PickerState
+    /** [videoIndex] and [audioIndex] are the options selected first, from the default settings. */
+    data class Loaded(val media: ExtractedMedia, val options: DownloadOptions, val videoIndex: Int = 0, val audioIndex: Int = 0) : PickerState
     data class Failed(val details: String) : PickerState
 }
 
@@ -62,6 +65,7 @@ class HomeViewModel @Inject constructor(
     private val fetchMediaInfo: FetchMediaInfoUseCase,
     private val enqueueDownload: EnqueueDownloadUseCase,
     downloads: DownloadRepository,
+    private val settings: SettingsStore,
 ) : ViewModel() {
 
     private val state = MutableStateFlow(HomeUiState())
@@ -131,7 +135,13 @@ class HomeViewModel @Inject constructor(
         pickerJob = viewModelScope.launch {
             val picker = try {
                 val media = fetchMediaInfo(url.value)
-                PickerState.Loaded(media, DownloadOptionsBuilder.build(media.info))
+                val options = DownloadOptionsBuilder.build(media.info)
+                PickerState.Loaded(
+                    media = media,
+                    options = options,
+                    videoIndex = options.defaultVideoIndex(settings.defaultVideoHeight.first()),
+                    audioIndex = options.defaultAudioIndex(settings.defaultAudioFormat.first()),
+                )
             } catch (e: MediaExtractionException) {
                 PickerState.Failed(e.message.orEmpty())
             }

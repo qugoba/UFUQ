@@ -1,0 +1,133 @@
+package io.github.nawat_org.ufuq.ui.screens.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.nawat_org.ufuq.data.engine.EngineUpdateResult
+import io.github.nawat_org.ufuq.data.engine.EngineUpdateScheduler
+import io.github.nawat_org.ufuq.data.engine.YoutubeDLWrapper
+import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
+import io.github.nawat_org.ufuq.data.local.prefs.ThemeMode
+import io.github.nawat_org.ufuq.domain.model.AudioFormat
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class SettingsUiState(
+    val defaultHeight: Int? = null,
+    val defaultAudio: AudioFormat? = null,
+    val concurrentDownloads: Int = SettingsStore.DEFAULT_CONCURRENT_DOWNLOADS,
+    val autoUpdateEngine: Boolean = true,
+    val useAria2c: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = false,
+)
+
+data class EngineState(val version: String? = null, val isUpdating: Boolean = false)
+
+enum class EngineUpdateMessage { UPDATED, UP_TO_DATE, FAILED }
+
+/** Settings (DESIGN_BRIEF §7C.6): download defaults, engine and appearance. */
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val settings: SettingsStore,
+    private val engine: YoutubeDLWrapper,
+    private val updater: EngineUpdateScheduler,
+) : ViewModel() {
+
+    private val downloadSettings = combine(
+        settings.defaultVideoHeight,
+        settings.defaultAudioFormat,
+        settings.maxConcurrentDownloads,
+    ) { height, audio, concurrent -> Triple(height, audio, concurrent) }
+
+    private val otherSettings = combine(
+        settings.autoUpdateEngine,
+        settings.useAria2c,
+        settings.themeMode,
+        settings.dynamicColor,
+    ) { autoUpdate, aria2c, theme, dynamic -> SettingsUiState(autoUpdateEngine = autoUpdate, useAria2c = aria2c, themeMode = theme, dynamicColor = dynamic) }
+
+    val uiState: StateFlow<SettingsUiState> =
+        combine(downloadSettings, otherSettings) { (height, audio, concurrent), other ->
+            other.copy(defaultHeight = height, defaultAudio = audio, concurrentDownloads = concurrent)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+
+    private val engineState = MutableStateFlow(EngineState())
+    val engineUiState: StateFlow<EngineState> = engineState.asStateFlow()
+
+    private val messages = Channel<EngineUpdateMessage>(Channel.BUFFERED)
+    val messageFlow = messages.receiveAsFlow()
+
+    init {
+        loadVersion()
+    }
+
+    fun setDefaultHeight(height: Int?) = save { settings.setDefaultVideoHeight(height) }
+
+    fun setDefaultAudio(format: AudioFormat?) = save { settings.setDefaultAudioFormat(format) }
+
+    fun setConcurrentDownloads(count: Int) = save { settings.setMaxConcurrentDownloads(count) }
+
+    fun setAutoUpdateEngine(enabled: Boolean) = save { settings.setAutoUpdateEngine(enabled) }
+
+    fun setUseAria2c(enabled: Boolean) = save { settings.setUseAria2c(enabled) }
+
+    fun setThemeMode(mode: ThemeMode) = save { settings.setThemeMode(mode) }
+
+    fun setDynamicColor(enabled: Boolean) = save { settings.setDynamicColor(enabled) }
+
+    fun updateEngine() {
+        if (engineState.value.isUpdating) return
+        engineState.value = engineState.value.copy(isUpdating = true)
+        viewModelScope.launch {
+            val message = try {
+                when (updater.updateNow()) {
+                    EngineUpdateResult.UPDATED -> EngineUpdateMessage.UPDATED
+                    EngineUpdateResult.UP_TO_DATE -> EngineUpdateMessage.UP_TO_DATE
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                EngineUpdateMessage.FAILED
+            }
+            engineState.value = engineState.value.copy(isUpdating = false)
+            messages.send(message)
+            if (message == EngineUpdateMessage.UPDATED) loadVersion()
+        }
+    }
+
+    // Runs yt-dlp once (about a second), so only while this screen is open.
+    private fun loadVersion() {
+        viewModelScope.launch {
+            val version = try {
+                engine.ytDlpVersion()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            engineState.value = engineState.value.copy(version = version)
+        }
+    }
+
+    private fun save(block: suspend () -> Unit) {
+        viewModelScope.launch { block() }
+    }
+
+    companion object {
+        /** Default quality choices; null is the best available. */
+        val HEIGHTS: List<Int?> = listOf(null, 2160, 1440, 1080, 720, 480, 360)
+
+        /** Default audio choices; null keeps the original stream. */
+        val AUDIO_FORMATS: List<AudioFormat?> = listOf(null, AudioFormat.MP3, AudioFormat.M4A, AudioFormat.OPUS, AudioFormat.FLAC)
+    }
+}

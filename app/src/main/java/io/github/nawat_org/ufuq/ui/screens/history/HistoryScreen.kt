@@ -28,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -159,6 +160,7 @@ fun HistoryScreen(
                     onValueChange = onQueryChange,
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(stringResource(R.string.history_search)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                     trailingIcon = if (query.isNotEmpty()) {
                         {
                             IconButton(onClick = { onQueryChange("") }) {
@@ -184,6 +186,11 @@ fun HistoryScreen(
                             selected = filter == option,
                             onClick = { onFilterChange(option) },
                             label = { Text(stringResource(filterLabel(option))) },
+                            leadingIcon = if (filter == option) {
+                                { Icon(painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                            } else {
+                                null
+                            },
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier.heightIn(min = dimens.minTouchTarget),
                         )
@@ -260,8 +267,16 @@ private fun HistoryRow(item: HistoryItem, onOpen: () -> Unit, onShare: () -> Uni
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.action_open)) }, onClick = { menuOpen = false; onOpen() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.action_share)) }, onClick = { menuOpen = false; onShare() })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_open)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null) },
+                onClick = { menuOpen = false; onOpen() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_share)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null) },
+                onClick = { menuOpen = false; onShare() },
+            )
         }
     }
 }

@@ -30,6 +30,7 @@ import io.github.nawat_org.ufuq.R
 import io.github.nawat_org.ufuq.ui.screens.downloads.DownloadsRoute
 import io.github.nawat_org.ufuq.ui.screens.history.HistoryRoute
 import io.github.nawat_org.ufuq.ui.screens.home.HomeRoute
+import io.github.nawat_org.ufuq.ui.screens.settings.SettingsRoute
 import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 
 /** Bottom navigation destinations (DESIGN_BRIEF §7C.1). */
@@ -82,7 +83,6 @@ fun UfuqApp() {
     ) { padding ->
         NavHost(navController, startDestination = Destination.Home.route, modifier = Modifier.padding(padding)) {
             composable(Destination.Home.route) { HomeRoute(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }) }
-            // The other screens come in the next Phase 3 steps (docs/ROADMAP.md).
             composable(Destination.Downloads.route) {
                 DownloadsRoute(
                     onOpenSettings = { navController.navigate(SETTINGS_ROUTE) },
@@ -90,8 +90,9 @@ fun UfuqApp() {
                 )
             }
             composable(Destination.History.route) { HistoryRoute(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }) }
+            // The vault arrives in Phase 4.5 (docs/ROADMAP.md).
             composable(Destination.Vault.route) { ComingSoon(R.string.nav_vault) }
-            composable(SETTINGS_ROUTE) { ComingSoon(R.string.nav_settings) }
+            composable(SETTINGS_ROUTE) { SettingsRoute(onBack = { navController.popBackStack() }) }
         }
     }
 }

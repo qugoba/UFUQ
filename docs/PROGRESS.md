@@ -97,8 +97,17 @@ release; not to be fixed in other sessions.
 - **History tab** built from `design/screens/05-history*`: completed downloads with search,
   All/Video/Audio filters, tap to open, long-press for Open/Share; empty state. Delete and "History
   is paused" wait for Phase 4.5 (see `design/NOTES.md`).
-- Unit tests 93/93, Lint 0 errors (12 warnings). **Not yet checked on the phone** (font, Downloads,
-  History): the developer chose to test later.
+- **Settings** built from `design/screens/06-settings`: default quality and audio format (the
+  picker selects them first), concurrent downloads 1–3, download folder (shown), notification
+  permission, yt-dlp version, Update engine, automatic updates, aria2c, theme, wallpaper colors,
+  language (Android 13+), version, license, source code. Details in `design/NOTES.md`.
+- **aria2c wired** (§6I.3): `--downloader libaria2c.so`, `--downloader dash,m3u8:native`,
+  `aria2c:-x 8 -s 8 -k 1M`; aria2c is now unpacked at engine start. Off by default, never for
+  YouTube. **To check on the phone:** that aria2c runs and whether yt-dlp still reports progress
+  with it (SPEC §6I.10 plans a fallback from the growing file; not built).
+- **11 icons** downloaded from google/material-design-icons with the developer's OK.
+- Unit tests 98/98, Lint 0 errors. **Nothing from 2026-12-05 is checked on the phone yet** (font,
+  Downloads, History, Settings, aria2c): the developer chose to test everything at the end.
 
 ## 2026-12 — Before Phase 3
 - **Package renamed** to `io.github.anas.ufuq`, then to `io.github.nawat_org.ufuq` (namespace, applicationId, source folders, Room schema folder, notification actions, docs). Builds with an old id stay installed as separate apps until uninstalled.

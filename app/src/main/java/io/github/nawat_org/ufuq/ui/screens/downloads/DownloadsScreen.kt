@@ -212,11 +212,12 @@ private fun StatusChip(status: DownloadStatus) {
     }
 }
 
-// Existing icons only (design/NOTES.md); statuses without a fitting one show text alone.
+// Stitch's chip icons; Queued has none.
 @DrawableRes
 private fun chipIcon(status: DownloadStatus): Int? = when (status) {
-    DownloadStatus.FETCHING, DownloadStatus.DOWNLOADING -> R.drawable.ic_download
-    DownloadStatus.PAUSED -> R.drawable.ic_pause
+    DownloadStatus.FETCHING, DownloadStatus.DOWNLOADING -> R.drawable.ic_downloading
+    DownloadStatus.MUXING -> R.drawable.ic_call_merge
+    DownloadStatus.PAUSED -> R.drawable.ic_pause_circle
     DownloadStatus.FAILED -> R.drawable.ic_error
     DownloadStatus.PENDING_VAULT_ENCRYPTION, DownloadStatus.ENCRYPTING -> R.drawable.ic_lock
     else -> null
