@@ -69,6 +69,16 @@ enum class AppLanguage(val tag: String?) {
             return base.createConfigurationContext(config)
         }
 
+        /**
+         * Below Android 13 the window keeps the phone's text direction even when [wrap] changed the
+         * language (seen on Android 12: English text laid out right to left). Call after
+         * `super.onCreate`.
+         */
+        fun applyLayoutDirection(activity: Activity) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || storedTag(activity) == null) return
+            activity.window.decorView.layoutDirection = activity.resources.configuration.layoutDirection
+        }
+
         private fun storedTag(context: Context): String? =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TAG, null)
 

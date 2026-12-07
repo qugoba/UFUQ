@@ -257,7 +257,7 @@ private fun FormatPickerContent(
                     PickerState.Hidden -> Unit
                     is PickerState.Loading -> LoadingPicker(shown)
                     is PickerState.Failed -> if (shown.loginSite != null) {
-                        LoginRequiredPicker(onAddCookies = { onAddCookies(shown.loginSite) }, onCancel = onDismiss)
+                        LoginRequiredPicker(shown.details, onAddCookies = { onAddCookies(shown.loginSite) }, onCancel = onDismiss)
                     } else {
                         FailedPicker(shown.details, onRetry)
                     }
@@ -347,7 +347,7 @@ private fun FailedPicker(details: String, onRetry: () -> Unit) {
 
 /** Stitch 02-format-picker-login-required: the site wants a signed-in account. */
 @Composable
-private fun LoginRequiredPicker(onAddCookies: () -> Unit, onCancel: () -> Unit) {
+private fun LoginRequiredPicker(details: String, onAddCookies: () -> Unit, onCancel: () -> Unit) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
     Column(
@@ -368,6 +368,16 @@ private fun LoginRequiredPicker(onAddCookies: () -> Unit, onCancel: () -> Unit) 
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        // yt-dlp's own words, so a wrong guess (not really a login) is visible.
+        if (details.isNotBlank()) {
+            Text(
+                details,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Button(onClick = onAddCookies, modifier = Modifier.fillMaxWidth().heightIn(min = dimens.minTouchTarget)) {
             Text(stringResource(R.string.login_required_action))
         }

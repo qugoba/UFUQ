@@ -48,6 +48,28 @@ release; not to be fixed in other sessions.
 | 2026-11-30 | Wi-Fi lock `HIGH_PERF` on API 29–33 only. |
 | 2026-11-30 | GPL-3.0 `LICENSE` and README added. |
 
+## 2026-12-07 — Device test (Poco X3, Android 12) and why some sites fail
+- **Share sheet never loaded (bug since Phase 4, fixed):** `ShareViewModel.start` called
+  `loadPicker()` inside `also {}`, before `url` was set, so it returned at once and the sheet stayed
+  on "loading" for good. Now the formats come in 14–18 s for a YouTube video.
+- **Language (fixed):** on Android 12 the text switched to English but the window kept right-to-left;
+  `AppLanguage.applyLayoutDirection` sets the decor view's direction. English stays after a cold
+  start and after reinstalling. The popup, shimmer and fade-through work on the phone.
+- **Login picker** now also shows yt-dlp's own message, so a wrong "login required" can be seen.
+  One YouTube extraction right after install said "login required" in ~3 s; not reproducible
+  (likely YouTube's passing bot check).
+- **Sites, with yt-dlp 2026.11.23 on the phone** (yt-dlp's own test links, run with the app's
+  Python, QuickJS and environment): works: YouTube, Instagram, Facebook, Pinterest, SoundCloud,
+  one of two TikToks. Fails: Reddit (403 Blocked, then "authentication required"), the other
+  TikTok ("Your IP address is blocked"), a site the developer shared from Chrome (HTTP 403),
+  Vimeo (yt-dlp: the web client needs a login), Snapchat and Likee (extractor errors), and old test
+  links that are gone.
+- **Main cause: no browser impersonation.** `--list-impersonate-targets` shows every target
+  "curl_cffi (unavailable)": youtubedl-android's Python has no curl_cffi, so sites behind
+  Cloudflare-style anti-bot checks answer 403. yt-dlp warns "The extractor is attempting
+  impersonation, but no impersonate target is available". Snaptube uses its own extractors and
+  doesn't have this gap. Fix needs curl_cffi + curl-impersonate built for Android (open decision).
+
 ## 2026-12-07 — Language switcher, share popup, loading skeleton, transitions
 - **In-app language** (Settings → Appearance → Language: System / العربية / English), on every
   Android version. API 33+: `LocaleManager.applicationLocales` (with `locales_config.xml`; Android

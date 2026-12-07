@@ -33,6 +33,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLanguage.applyLayoutDirection(this)
         enableEdgeToEdge()
         // Not again after a configuration change: Home already has the link.
         if (savedInstanceState == null) {

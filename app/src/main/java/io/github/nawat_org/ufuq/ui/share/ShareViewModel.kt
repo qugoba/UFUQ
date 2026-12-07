@@ -75,7 +75,10 @@ class ShareViewModel @Inject constructor(
     fun start(sharedText: String?): Boolean {
         if (!started) {
             started = true
-            url = sharedText?.let(MediaUrl::find)?.also {
+            // Set url before loadPicker(), which reads it (inside also {} it was still null, and
+            // the sheet stayed on "loading" for good).
+            url = sharedText?.let(MediaUrl::find)
+            url?.let {
                 prefetchMediaInfo(it.value)
                 loadPicker()
             }

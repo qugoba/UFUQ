@@ -70,6 +70,7 @@ class ShareActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLanguage.applyLayoutDirection(this)
         val sharedText = intent.takeIf { it.action == Intent.ACTION_SEND }?.getStringExtra(Intent.EXTRA_TEXT)
         if (!viewModel.start(sharedText)) {
             Toast.makeText(this, R.string.share_no_link, Toast.LENGTH_LONG).show()
