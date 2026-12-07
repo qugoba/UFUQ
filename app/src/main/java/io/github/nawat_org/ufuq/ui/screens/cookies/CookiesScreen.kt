@@ -245,6 +245,7 @@ fun CookiesScreen(
                         profile = profile,
                         onToggle = { actions.onToggle(profile.site, it) },
                         onLongPress = { removing = profile.site },
+                        modifier = Modifier.animateItem(),
                     )
                 }
                 item(key = "hint") {
@@ -333,13 +334,13 @@ fun CookiesScreen(
 /** Stitch 07 profile card: letter avatar, site, "14 cookies · imported Dec 4", switch. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProfileCard(profile: CookieProfile, onToggle: (Boolean) -> Unit, onLongPress: () -> Unit) {
+private fun ProfileCard(profile: CookieProfile, onToggle: (Boolean) -> Unit, onLongPress: () -> Unit, modifier: Modifier = Modifier) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
     val count = pluralStringResource(R.plurals.cookies_count, profile.cookieCount, profile.cookieCount)
     val date = DateUtils.getRelativeTimeSpanString(profile.importedAt, System.currentTimeMillis(), DateUtils.DAY_IN_MILLIS).toString()
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(colors.surfaceContainerLow)

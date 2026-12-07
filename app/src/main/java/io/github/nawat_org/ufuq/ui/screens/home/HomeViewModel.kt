@@ -34,7 +34,8 @@ data class RecentDownload(val task: DownloadTask, val progress: DownloadProgress
 
 sealed interface PickerState {
     data object Hidden : PickerState
-    data object Loading : PickerState
+    /** Extraction is running. [site] and [thumbnailUrl] are what the link itself tells ([LinkPreview]). */
+    data class Loading(val site: String? = null, val thumbnailUrl: String? = null) : PickerState
 
     /**
      * [videoIndex] and [audioIndex] are the options selected first, from the default settings.
@@ -168,7 +169,7 @@ class HomeViewModel @Inject constructor(
     fun openPicker() {
         val url = MediaUrl.parse(state.value.url) ?: return
         pickerJob?.cancel()
-        state.update { it.copy(picker = PickerState.Loading) }
+        state.update { it.copy(picker = LinkPreview.loading(url.value)) }
         pickerJob = viewModelScope.launch {
             val picker = pickerLoader.load(url)
             state.update { it.copy(picker = picker) }

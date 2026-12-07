@@ -1,6 +1,7 @@
 package io.github.nawat_org.ufuq.ui.share
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -27,7 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,15 +45,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.nawat_org.ufuq.R
 import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
+import io.github.nawat_org.ufuq.ui.main.AppLanguage
 import io.github.nawat_org.ufuq.ui.main.MainActivity
 import io.github.nawat_org.ufuq.ui.main.SettingsTheme
-import io.github.nawat_org.ufuq.ui.screens.home.FormatPickerSheet
+import io.github.nawat_org.ufuq.ui.screens.home.FormatPickerPopup
 import io.github.nawat_org.ufuq.ui.theme.UfuqTheme
 import javax.inject.Inject
 
 /**
  * The share interceptor (Phase 4, DESIGN_BRIEF §7C.3): a transparent activity that shows the format
- * picker over the app the link was shared from. Extraction starts the moment the link arrives; the
+ * picker in a small animated popup over the app the link was shared from. Extraction starts the moment the link arrives; the
  * download runs in the background (WorkManager) after the sheet closes.
  */
 @AndroidEntryPoint
@@ -59,6 +63,10 @@ class ShareActivity : ComponentActivity() {
     lateinit var settings: SettingsStore
 
     private val viewModel: ShareViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,18 +107,21 @@ private fun ShareRoute(viewModel: ShareViewModel, onOpenApp: () -> Unit, onAddCo
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
+    // The popup animates in at once and out before the activity finishes.
+    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
+    val close = { visible.targetState = false }
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
             when (event) {
                 ShareEvent.Enqueued -> {
                     Toast.makeText(context, R.string.enqueued_message, Toast.LENGTH_SHORT).show()
-                    onClose()
+                    close()
                 }
                 is ShareEvent.PlaylistEnqueued -> {
                     val text = resources.getQuantityString(R.plurals.playlist_enqueued, event.count, event.count)
                     Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-                    onClose()
+                    close()
                 }
                 ShareEvent.EnqueueFailed -> Toast.makeText(context, R.string.enqueue_failed, Toast.LENGTH_LONG).show()
             }
@@ -135,10 +146,11 @@ private fun ShareRoute(viewModel: ShareViewModel, onOpenApp: () -> Unit, onAddCo
         }
     }
 
-    FormatPickerSheet(
+    FormatPickerPopup(
+        visible = visible,
+        onDismissed = onClose,
         picker = state.picker,
         isEnqueueing = state.isEnqueueing,
-        onDismiss = onClose,
         onRetry = viewModel::retry,
         onDownload = { choice -> startDownload(PendingDownload(choice)) },
         onDownloadPlaylist = { indexes, choice -> startDownload(PendingDownload(choice, indexes)) },

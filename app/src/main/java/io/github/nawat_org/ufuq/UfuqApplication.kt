@@ -1,6 +1,7 @@
 package io.github.nawat_org.ufuq
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -22,6 +23,7 @@ import io.github.nawat_org.ufuq.data.vault.resetInterruptedEncryption
 import io.github.nawat_org.ufuq.di.VaultWorkspace
 import io.github.nawat_org.ufuq.domain.model.DownloadStatus
 import io.github.nawat_org.ufuq.domain.repository.DownloadRepository
+import io.github.nawat_org.ufuq.ui.main.AppLanguage
 import io.github.nawat_org.ufuq.worker.NotificationHelper
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -75,6 +77,11 @@ class UfuqApplication : Application(), Configuration.Provider {
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
             .build()
+
+    // Below Android 13 the app's own language (notifications use the application's resources).
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

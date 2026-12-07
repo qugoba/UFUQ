@@ -392,6 +392,7 @@ private fun UnlockedVault(state: VaultUiState, thumbnails: Map<String, ImageBitm
                 onPlay = { actions.onPlay(item) },
                 onExport = { exporting = item },
                 onDelete = { deleting = item },
+                modifier = Modifier.animateItem(),
             )
         }
     }
@@ -425,12 +426,19 @@ private fun UnlockedVault(state: VaultUiState, thumbnails: Map<String, ImageBitm
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun VaultTile(item: VaultItem, thumbnail: ImageBitmap?, onPlay: () -> Unit, onExport: () -> Unit, onDelete: () -> Unit) {
+private fun VaultTile(
+    item: VaultItem,
+    thumbnail: ImageBitmap?,
+    onPlay: () -> Unit,
+    onExport: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     var menuOpen by rememberSaveable { mutableStateOf(false) }
-    Box {
+    Box(modifier) {
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = if (menuOpen) colors.primaryContainer.copy(alpha = 0.5f) else colors.surfaceContainerLow,

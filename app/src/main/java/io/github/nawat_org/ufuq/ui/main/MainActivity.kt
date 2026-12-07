@@ -27,6 +27,10 @@ class MainActivity : FragmentActivity() {
     /** The share sheet's "Add cookies": the Cookies screen opens for this site. */
     private val cookiesSite = mutableStateOf<String?>(null)
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

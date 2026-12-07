@@ -2,7 +2,33 @@ package io.github.nawat_org.ufuq.ui.screens.home
 
 import android.content.res.Configuration
 import android.text.format.DateUtils
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.CircularProgressIndicator
+import io.github.nawat_org.ufuq.ui.components.ShimmerBlock
+import io.github.nawat_org.ufuq.ui.components.rememberShimmer
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +51,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
@@ -102,9 +127,98 @@ fun FormatPickerSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        FormatPickerContent(picker, isEnqueueing, onRetry, onDownload, onDownloadPlaylist, onAddCookies, onDismiss, vaultAvailable, header, footer)
+        FormatPickerContent(
+            picker, isEnqueueing, onRetry, onDownload,
+            modifier = Modifier.navigationBarsPadding().padding(bottom = UfuqTheme.dimens.spaceXl),
+            onDownloadPlaylist = onDownloadPlaylist,
+            onAddCookies = onAddCookies,
+            onDismiss = onDismiss,
+            vaultAvailable = vaultAvailable,
+            header = header,
+            footer = footer,
+        )
     }
 }
+
+/**
+ * The share popup (DESIGN_BRIEF §7C.3): the same picker in a compact floating card over the app the
+ * link came from. The card springs up over a fading scrim; tapping outside it or Back sets [visible]
+ * to false, and [onDismissed] runs once the exit animation has finished. The card's height follows
+ * its content smoothly (loading → formats).
+ */
+@Composable
+fun FormatPickerPopup(
+    visible: MutableTransitionState<Boolean>,
+    onDismissed: () -> Unit,
+    picker: PickerState,
+    isEnqueueing: Boolean,
+    onRetry: () -> Unit,
+    onDownload: (DownloadChoice) -> Unit,
+    onDownloadPlaylist: (indexes: List<Int>, choice: DownloadChoice) -> Unit = { _, _ -> },
+    onAddCookies: (site: String) -> Unit = {},
+    vaultAvailable: Boolean = false,
+    header: @Composable ColumnScope.() -> Unit = {},
+    footer: @Composable ColumnScope.() -> Unit = {},
+) {
+    val dimens = UfuqTheme.dimens
+    val dismiss = { visible.targetState = false }
+    val currentOnDismissed by rememberUpdatedState(onDismissed)
+    LaunchedEffect(visible) {
+        snapshotFlow { visible.isIdle && !visible.currentState && !visible.targetState }.first { it }
+        currentOnDismissed()
+    }
+    BackHandler(enabled = visible.targetState, onBack = dismiss)
+
+    Box(Modifier.fillMaxSize()) {
+        AnimatedVisibility(visibleState = visible, enter = fadeIn(), exit = fadeOut()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
+                    .clickable(interactionSource = null, indication = null, onClick = dismiss),
+            )
+        }
+        AnimatedVisibility(
+            visibleState = visible,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .systemBarsPadding()
+                .imePadding()
+                .padding(dimens.spaceM),
+            enter = slideInVertically(spring(dampingRatio = POPUP_DAMPING, stiffness = Spring.StiffnessMediumLow)) { it / 2 } +
+                scaleIn(spring(dampingRatio = POPUP_DAMPING, stiffness = Spring.StiffnessMediumLow), initialScale = POPUP_INITIAL_SCALE) +
+                fadeIn(),
+            exit = slideOutVertically { it / 2 } + fadeOut(),
+        ) {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = dimens.popupMaxWidth)
+                    .fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shadowElevation = dimens.popupElevation,
+            ) {
+                FormatPickerContent(
+                    picker, isEnqueueing, onRetry, onDownload,
+                    // Landscape phones are short: the whole card scrolls (its lists have their own height).
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = dimens.spaceL),
+                    onDownloadPlaylist = onDownloadPlaylist,
+                    onAddCookies = onAddCookies,
+                    onDismiss = dismiss,
+                    vaultAvailable = vaultAvailable,
+                    header = header,
+                    footer = footer,
+                )
+            }
+        }
+    }
+}
+
+private const val PICKER_FADE_IN_MILLIS = 220
+private const val PICKER_FADE_OUT_MILLIS = 90
+private const val SCRIM_ALPHA = 0.32f
+private const val POPUP_DAMPING = 0.8f
+private const val POPUP_INITIAL_SCALE = 0.92f
 
 @Composable
 private fun FormatPickerContent(
@@ -112,6 +226,7 @@ private fun FormatPickerContent(
     isEnqueueing: Boolean,
     onRetry: () -> Unit,
     onDownload: (DownloadChoice) -> Unit,
+    modifier: Modifier = Modifier,
     onDownloadPlaylist: (List<Int>, DownloadChoice) -> Unit = { _, _ -> },
     onAddCookies: (String) -> Unit = {},
     onDismiss: () -> Unit = {},
@@ -121,55 +236,85 @@ private fun FormatPickerContent(
 ) {
     val dimens = UfuqTheme.dimens
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = dimens.spaceL)
-            .padding(bottom = dimens.spaceXl),
+            .padding(horizontal = dimens.spaceL),
         verticalArrangement = Arrangement.spacedBy(dimens.spaceL),
     ) {
         header()
-        when (picker) {
-            PickerState.Hidden -> Unit
-            PickerState.Loading -> LoadingPicker()
-            is PickerState.Failed -> if (picker.loginSite != null) {
-                LoginRequiredPicker(onAddCookies = { onAddCookies(picker.loginSite) }, onCancel = onDismiss)
-            } else {
-                FailedPicker(picker.details, onRetry)
+        // Fade-through between loading, formats and errors; the sheet's height follows smoothly.
+        AnimatedContent(
+            targetState = picker,
+            contentKey = { it::class },
+            transitionSpec = {
+                fadeIn(tween(PICKER_FADE_IN_MILLIS, delayMillis = PICKER_FADE_OUT_MILLIS)) togetherWith
+                    fadeOut(tween(PICKER_FADE_OUT_MILLIS)) using SizeTransform(clip = false)
+            },
+            label = "picker",
+        ) { shown ->
+            Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceL)) {
+                when (shown) {
+                    PickerState.Hidden -> Unit
+                    is PickerState.Loading -> LoadingPicker(shown)
+                    is PickerState.Failed -> if (shown.loginSite != null) {
+                        LoginRequiredPicker(onAddCookies = { onAddCookies(shown.loginSite) }, onCancel = onDismiss)
+                    } else {
+                        FailedPicker(shown.details, onRetry)
+                    }
+                    is PickerState.Loaded -> LoadedPicker(shown, isEnqueueing, vaultAvailable, onDownload)
+                    is PickerState.Playlist -> PlaylistPicker(shown, isEnqueueing, vaultAvailable, onDownloadPlaylist)
+                }
             }
-            is PickerState.Loaded -> LoadedPicker(picker, isEnqueueing, vaultAvailable, onDownload)
-            is PickerState.Playlist -> PlaylistPicker(picker, isEnqueueing, vaultAvailable, onDownloadPlaylist)
         }
         footer()
     }
 }
 
-/** Stitch 02-format-picker-loading: placeholders where the thumbnail and title will be. */
+/**
+ * Stitch 02-format-picker-loading, reworked: a shimmering outline of the picker that is coming, with
+ * what the link already tells (the site, a YouTube thumbnail), instead of a bare progress bar.
+ */
 @Composable
-private fun LoadingPicker() {
+private fun LoadingPicker(picker: PickerState.Loading) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
+    val shimmer = rememberShimmer()
     val lineShape = MaterialTheme.shapes.extraSmall
     Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
-        Thumbnail(url = null, placeholderColor = colors.surfaceContainerHighest)
+        if (picker.thumbnailUrl != null) {
+            Thumbnail(url = picker.thumbnailUrl)
+        } else {
+            ShimmerBlock(
+                shimmer,
+                RoundedCornerShape(dimens.thumbnailCorner),
+                Modifier.width(dimens.listThumbnailWidth).aspectRatio(16f / 9f),
+            )
+        }
         Column(
             modifier = Modifier.weight(1f).padding(top = dimens.spaceXs),
             verticalArrangement = Arrangement.spacedBy(dimens.spaceS),
         ) {
-            Box(Modifier.fillMaxWidth().height(dimens.spaceL).clip(lineShape).background(colors.surfaceContainerHighest))
-            Box(Modifier.fillMaxWidth(0.8f).height(dimens.spaceL).clip(lineShape).background(colors.surfaceContainerHighest))
-            Box(Modifier.fillMaxWidth(0.4f).height(dimens.spaceM).clip(lineShape).background(colors.surfaceContainerHigh))
+            ShimmerBlock(shimmer, lineShape, Modifier.fillMaxWidth().height(dimens.spaceL))
+            ShimmerBlock(shimmer, lineShape, Modifier.fillMaxWidth(0.7f).height(dimens.spaceL))
+            picker.site?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
+    // Where the Video/Audio tabs and the first formats will be.
+    ShimmerBlock(shimmer, CircleShape, Modifier.fillMaxWidth().height(dimens.minTouchTarget))
     Column(verticalArrangement = Arrangement.spacedBy(dimens.spaceS)) {
-        LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth().height(dimens.progressHeight),
-            trackColor = colors.surfaceContainerHighest,
-        )
+        repeat(LOADING_ROWS) {
+            ShimmerBlock(shimmer, MaterialTheme.shapes.medium, Modifier.fillMaxWidth().height(dimens.minTouchTarget))
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceS), verticalAlignment = Alignment.CenterVertically) {
+        CircularProgressIndicator(modifier = Modifier.size(dimens.chipIcon), strokeWidth = dimens.progressHeight / 2)
         Text(stringResource(R.string.picker_loading_title), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        Text(stringResource(R.string.picker_loading_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
 }
+
+private const val LOADING_ROWS = 3
 
 /** Stitch 02-format-picker-loading, error state: an error-container card with "Try again". */
 @Composable
@@ -485,7 +630,7 @@ private fun PickerRtlPreview() = PickerPreview(loadedPreview)
 
 @Preview(name = "Loading", showBackground = true)
 @Composable
-private fun PickerLoadingPreview() = PickerPreview(PickerState.Loading)
+private fun PickerLoadingPreview() = PickerPreview(PickerState.Loading(site = "youtube.com"))
 
 @Preview(name = "Error", showBackground = true, locale = "ar")
 @Composable

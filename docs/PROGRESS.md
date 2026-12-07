@@ -48,6 +48,30 @@ release; not to be fixed in other sessions.
 | 2026-11-30 | Wi-Fi lock `HIGH_PERF` on API 29–33 only. |
 | 2026-11-30 | GPL-3.0 `LICENSE` and README added. |
 
+## 2026-12-07 — Language switcher, share popup, loading skeleton, transitions
+- **In-app language** (Settings → Appearance → Language: System / العربية / English), on every
+  Android version. API 33+: `LocaleManager.applicationLocales` (with `locales_config.xml`; Android
+  restarts the screens). API 24–32: the choice is kept in the `app_language` preferences and
+  `AppLanguage.wrap` applies it in `attachBaseContext` of the application, `MainActivity` and
+  `ShareActivity`; no AppCompat. The row was hidden below API 33 before.
+- **Share popup:** the share sheet's ModalBottomSheet is replaced by `FormatPickerPopup`, a compact
+  floating card over the other app: scrim fade, spring slide-up with a slight scale, animated exit
+  before the activity finishes (also after "Download"). Home keeps its bottom sheet.
+- **Loading:** the "can take up to 20 seconds" note is gone. The picker shows a shimmering outline
+  of the formats to come, the site's name, and for YouTube the thumbnail at once (`LinkPreview`:
+  the address follows from the video id; no extra request of ours besides the image itself).
+  Loading → formats/error is a fade-through, and the sheet's height follows smoothly.
+- **Transitions:** tabs fade through each other; Settings, Cookies, login and the player slide in
+  from the start side (mirrored in Arabic). Queue, History, Vault and Cookies items animate when
+  added, removed or moved (`animateItem`). Thumbnails fade in when they arrive.
+- **Failed sites (open):** couldn't read the failed tasks' errors, the phone wasn't connected. Needs
+  the sites' names or the phone, then the error text from the Downloads queue.
+- Unit tests 133/133 (new: YouTube ids and the loading preview). Lint 0 errors (12 warnings:
+  dependency versions, `OldTargetApi`, unused resources). 16 KB check: only the known libwebp
+  exceptions.
+- **Not tested on a device:** all of the above, especially the language switch on Android < 13
+  and the popup over other apps.
+
 ## 2026-12-05 — Phase 5 (cookies, playlists, SponsorBlock, parallel streams, release)
 - **Cookies (§6F):** Settings → Cookies (Stitch 07): profiles with switch, long-press to remove,
   "Add cookies" menu (Login with browser, Import cookies.txt), Clear all (also the WebView's

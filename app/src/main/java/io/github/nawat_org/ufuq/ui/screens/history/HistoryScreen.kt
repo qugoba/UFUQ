@@ -269,6 +269,7 @@ fun HistoryScreen(
                     onShare = { onShare(item.task) },
                     onMoveToVault = { onMoveToVault(item.task) },
                     onDelete = { deleting = item.task },
+                    modifier = Modifier.animateItem(),
                 )
             }
         }
@@ -284,13 +285,14 @@ private fun HistoryRow(
     onShare: () -> Unit,
     onMoveToVault: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val task = item.task
     var menuOpen by rememberSaveable { mutableStateOf(false) }
-    Box {
+    Box(modifier) {
         Surface(
             shape = MaterialTheme.shapes.medium,
             // Stitch marks the row whose menu is open.

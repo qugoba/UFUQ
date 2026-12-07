@@ -82,6 +82,7 @@
     <string name="settings_dynamic_color">ألوان الخلفية</string>
     <string name="settings_dynamic_color_summary">استخدام ألوان خلفية الشاشة بدل ألوان أُفُق</string>
     <string name="settings_language">اللغة</string>
+    <string name="settings_language_system">لغة النظام</string>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_version">الإصدار</string>
     <string name="settings_license">الرخصة</string>
@@ -203,8 +204,7 @@
     <string name="status_canceled">ملغى</string>
 
     <!-- Format picker -->
-    <string name="picker_loading_title">جارٍ قراءة الرابط…</string>
-    <string name="picker_loading_note">قد يستغرق ذلك حتى 20 ثانية.</string>
+    <string name="picker_loading_title">جارٍ جلب الصيغ…</string>
     <string name="picker_error_title">تعذّرت قراءة هذا الرابط</string>
     <string name="picker_tab_video">فيديو</string>
     <string name="picker_tab_audio">صوت</string>

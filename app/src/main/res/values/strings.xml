@@ -82,6 +82,9 @@
     <string name="settings_dynamic_color">Wallpaper colors</string>
     <string name="settings_dynamic_color_summary">Use colors from your wallpaper instead of Ufuq\'s</string>
     <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="language_arabic" translatable="false">العربية</string>
+    <string name="language_english" translatable="false">English</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_license">License</string>
@@ -198,8 +201,7 @@
     <string name="status_canceled">Canceled</string>
 
     <!-- Format picker -->
-    <string name="picker_loading_title">Reading the link…</string>
-    <string name="picker_loading_note">This can take up to 20 seconds.</string>
+    <string name="picker_loading_title">Getting the formats…</string>
     <string name="picker_error_title">Couldn\'t read this link</string>
     <string name="picker_tab_video">Video</string>
     <string name="picker_tab_audio">Audio</string>

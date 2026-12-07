@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -54,7 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -67,6 +67,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nawat_org.ufuq.BuildConfig
 import io.github.nawat_org.ufuq.R
+import io.github.nawat_org.ufuq.ui.main.AppLanguage
 import io.github.nawat_org.ufuq.data.local.prefs.SettingsStore
 import io.github.nawat_org.ufuq.data.local.prefs.ThemeMode
 import io.github.nawat_org.ufuq.data.local.prefs.VaultAutoLock
@@ -81,6 +82,9 @@ fun SettingsRoute(onBack: () -> Unit, onOpenCookies: () -> Unit = {}, viewModel:
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val engine by viewModel.engineUiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val activity = LocalActivity.current
+    // Read once: choosing a language recreates the screen.
+    val language = remember { AppLanguage.current(context) }
     val snackbar = remember { SnackbarHostState() }
     val messageTexts = mapOf(
         SettingsMessage.UPDATED to stringResource(R.string.settings_engine_updated),
@@ -109,6 +113,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenCookies: () -> Unit = {}, viewModel:
     SettingsScreen(
         state = state,
         engine = engine,
+        language = language,
         snackbar = snackbar,
         showNotificationsRow = !notificationsAllowed,
         actions = SettingsActions(
@@ -129,12 +134,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenCookies: () -> Unit = {}, viewModel:
             onHistoryEnabled = viewModel::setHistoryEnabled,
             onClearHistory = viewModel::clearHistory,
             onVaultAutoLock = viewModel::setVaultAutoLock,
-            onLanguage = {
-                // Android 13+ has a per-app language screen; it uses res/xml/locales_config.xml.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    context.startActivitySafely(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, "package:${context.packageName}".toUri()))
-                }
-            },
+            onLanguage = { language -> activity?.let { AppLanguage.set(it, language) } },
             onSourceCode = { context.startActivitySafely(Intent(Intent.ACTION_VIEW, SOURCE_URL.toUri())) },
         ),
     )
@@ -164,7 +164,7 @@ data class SettingsActions(
     val onHistoryEnabled: (enabled: Boolean, clearExisting: Boolean) -> Unit = { _, _ -> },
     val onClearHistory: (deleteFiles: Boolean) -> Unit = {},
     val onVaultAutoLock: (VaultAutoLock) -> Unit = {},
-    val onLanguage: () -> Unit = {},
+    val onLanguage: (AppLanguage) -> Unit = {},
     val onSourceCode: () -> Unit = {},
 )
 
@@ -174,6 +174,7 @@ data class SettingsActions(
 fun SettingsScreen(
     state: SettingsUiState,
     engine: EngineState,
+    language: AppLanguage,
     snackbar: SnackbarHostState,
     showNotificationsRow: Boolean,
     actions: SettingsActions,
@@ -293,10 +294,7 @@ fun SettingsScreen(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     SwitchRow(R.string.settings_dynamic_color, R.string.settings_dynamic_color_summary, state.dynamicColor, actions.onDynamicColor)
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val locale = LocalConfiguration.current.locales[0]
-                    ValueRow(R.string.settings_language, locale.getDisplayLanguage(locale), onClick = actions.onLanguage)
-                }
+                ValueRow(R.string.settings_language, stringResource(languageLabel(language))) { dialog = SettingsDialog.LANGUAGE }
             }
 
             Section(R.string.settings_about) {
@@ -367,6 +365,14 @@ fun SettingsScreen(
             },
             onDismiss = { dialog = null },
         )
+        SettingsDialog.LANGUAGE -> ChoiceDialog(
+            title = R.string.settings_language,
+            options = AppLanguage.entries,
+            selected = language,
+            label = { stringResource(languageLabel(it)) },
+            onSelect = { if (it != language) actions.onLanguage(it) },
+            onDismiss = { dialog = null },
+        )
         SettingsDialog.AUTO_LOCK -> ChoiceDialog(
             title = R.string.settings_vault_auto_lock,
             options = VaultAutoLock.entries,
@@ -379,7 +385,14 @@ fun SettingsScreen(
     }
 }
 
-private enum class SettingsDialog { QUALITY, AUDIO, THEME, HISTORY_OFF, CLEAR_HISTORY, AUTO_LOCK }
+private enum class SettingsDialog { QUALITY, AUDIO, THEME, HISTORY_OFF, CLEAR_HISTORY, AUTO_LOCK, LANGUAGE }
+
+@StringRes
+private fun languageLabel(language: AppLanguage): Int = when (language) {
+    AppLanguage.SYSTEM -> R.string.settings_language_system
+    AppLanguage.ARABIC -> R.string.language_arabic
+    AppLanguage.ENGLISH -> R.string.language_english
+}
 
 private fun autoLockLabel(policy: VaultAutoLock) = when (policy) {
     VaultAutoLock.IMMEDIATELY -> R.string.settings_auto_lock_immediately
@@ -512,6 +525,7 @@ private fun SettingsPreview() {
         SettingsScreen(
             state = SettingsUiState(defaultHeight = 720),
             engine = EngineState(version = "2026.11.23"),
+            language = AppLanguage.SYSTEM,
             snackbar = remember { SnackbarHostState() },
             showNotificationsRow = true,
             actions = SettingsActions(),

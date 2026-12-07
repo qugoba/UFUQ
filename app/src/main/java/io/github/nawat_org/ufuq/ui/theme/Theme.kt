@@ -45,6 +45,9 @@ data class Dimens(
     val chipIcon: Dp = 16.dp,
     /** The share sheet's logo (Stitch 03-share-sheet). */
     val shareLogo: Dp = 28.dp,
+    /** The share popup's card: full width on phones, no wider than this on tablets. */
+    val popupMaxWidth: Dp = 560.dp,
+    val popupElevation: Dp = 6.dp,
 )
 
 val LocalDimens = staticCompositionLocalOf { Dimens() }

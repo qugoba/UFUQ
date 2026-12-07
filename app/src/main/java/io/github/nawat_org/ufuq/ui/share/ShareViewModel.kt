@@ -10,6 +10,7 @@ import io.github.nawat_org.ufuq.domain.model.MediaExtractionException
 import io.github.nawat_org.ufuq.domain.model.MediaUrl
 import io.github.nawat_org.ufuq.domain.usecase.EnqueueDownloadUseCase
 import io.github.nawat_org.ufuq.domain.usecase.PrefetchMediaInfoUseCase
+import io.github.nawat_org.ufuq.ui.screens.home.LinkPreview
 import io.github.nawat_org.ufuq.ui.screens.home.DownloadChoice
 import io.github.nawat_org.ufuq.ui.screens.home.PickerLoader
 import io.github.nawat_org.ufuq.ui.screens.home.PickerState
@@ -26,7 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ShareUiState(
-    val picker: PickerState = PickerState.Loading,
+    val picker: PickerState = PickerState.Loading(),
     val isEnqueueing: Boolean = false,
     /** The vault is set up, so the picker offers "Save to encrypted vault". */
     val vaultAvailable: Boolean = false,
@@ -87,7 +88,7 @@ class ShareViewModel @Inject constructor(
     private fun loadPicker() {
         val url = url ?: return
         pickerJob?.cancel()
-        state.update { it.copy(picker = PickerState.Loading) }
+        state.update { it.copy(picker = LinkPreview.loading(url.value)) }
         pickerJob = viewModelScope.launch {
             val picker = pickerLoader.load(url)
             state.update { it.copy(picker = picker) }

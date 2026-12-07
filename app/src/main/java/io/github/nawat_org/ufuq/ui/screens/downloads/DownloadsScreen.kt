@@ -121,6 +121,8 @@ fun DownloadsScreen(
                         onCancel = { onCancel(item.task.id) },
                         onOpenVault = onOpenVault,
                         onAddCookies = onAddCookies,
+                        // New downloads slide in, finished ones slide out.
+                        modifier = Modifier.animateItem(),
                     )
                 }
             }
@@ -135,13 +137,14 @@ private fun QueueCard(
     onResume: () -> Unit,
     onCancel: () -> Unit,
     onOpenVault: () -> Unit,
+    modifier: Modifier = Modifier,
     onAddCookies: (String) -> Unit = {},
 ) {
     val dimens = UfuqTheme.dimens
     val colors = MaterialTheme.colorScheme
     val task = item.task
     val status = task.status
-    Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(dimens.spaceM), verticalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
             Row(horizontalArrangement = Arrangement.spacedBy(dimens.spaceM)) {
                 val thumbnailModifier = Modifier

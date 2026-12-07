@@ -3,9 +3,11 @@ package io.github.nawat_org.ufuq.ui.components
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,16 +31,18 @@ fun RemoteImage(url: String?, contentDescription: String?, modifier: Modifier = 
     val bitmap by produceState<Bitmap?>(initialValue = url?.let(ThumbnailCache::get), url) {
         if (value == null && url != null) value = ThumbnailCache.load(url)
     }
-    val image = bitmap
-    if (image != null) {
-        Image(
-            bitmap = image.asImageBitmap(),
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            modifier = modifier,
-        )
-    } else {
-        Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest))
+    // A cached image shows at once; one that arrives later fades in over the placeholder.
+    Crossfade(targetState = bitmap, modifier = modifier, label = "thumbnail") { image ->
+        if (image != null) {
+            Image(
+                bitmap = image.asImageBitmap(),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest))
+        }
     }
 }
 
