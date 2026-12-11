@@ -13,7 +13,7 @@ release; not to be fixed in other sessions.
 | `usr/lib/libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` | 0x1000 | youtubedl-android 0.18.1 (`ffmpeg` module) |
 
 ## Open risks
-- **16 KB page size:** five libwebp libraries inside `libffmpeg.zip.so` are 4 KB aligned, and FFmpeg's `libavcodec` depends on them (see 2026-12 below).
+- **16 KB page size (confirmed 2026-12-11):** FFmpeg can't start on 16 KB devices because of the five 4 KB-aligned libwebp libraries, so merging, thumbnail embedding, metadata and audio conversion all fail there. Python and QuickJS work.
 - **yt-dlp auto-update:** a future yt-dlp may drop support for the bundled Python 3.12 or QuickJS. There is no health check or rollback after an update.
 - **Incomplete format lists:** if the connection drops while yt-dlp downloads YouTube's player code (~0.8 MB), it only warns `n challenge solving failed` and returns fewer formats.
 - **Extraction speed:** QuickJS challenge solving makes YouTube extraction ~22 s on a mid-range phone. A faster runtime can't be swapped in by passing another `quickjs:<path>` (the library's own path wins); options are overriding `libqjs.so` at packaging time or bundling `deno`/`node`.
@@ -24,7 +24,7 @@ release; not to be fixed in other sessions.
 - Retry extraction once when `n challenge solving failed` appears? (recommended)
 - Health check + rollback after a yt-dlp update? (recommended before the first release)
 - Phase 3 theme: wait for Stitch designs (Phase 0) or start from brand-color Material 3 defaults?
-- How to handle the 16 KB FFmpeg problem (see 2026-12). Still open after Phase 5, before the first release.
+- How to handle the 16 KB FFmpeg problem: options ranked in the 2026-12-11 entry. Still open, target before the first release.
 - Release signing key for GitHub Releases: created and kept by the developer (`keystore.properties`).
 
 ## Decisions
@@ -47,6 +47,21 @@ release; not to be fixed in other sessions.
 | 2026-11-30 | `--fragment-retries 10` instead of `infinite`. |
 | 2026-11-30 | Wi-Fi lock `HIGH_PERF` on API 29–33 only. |
 | 2026-11-30 | GPL-3.0 `LICENSE` and README added. |
+
+## 2026-12-11 — 16 KB page-size test (Android 15 emulator)
+Image `system-images;android-35;google_apis_ps16k;x86_64` (rev 5), AVD `ufuq_16k`; `getconf PAGE_SIZE` = 16384, kernel 6.6.50-android15. Host RAM was down to 0.8 GB free, so the app process itself was killed twice while unpacking (lowmemorykiller, then an ART `ReferenceQueueDaemon` crash): an environment problem, not app code. FFmpeg was therefore tested directly: both zips (`libpython.zip.so`, `libffmpeg.zip.so`) unpacked by hand in the app's files (`run-as`), symlinks restored, `LD_LIBRARY_PATH` in the library's order (python, then ffmpeg).
+- **Result: FFmpeg can't start.** Every call, including `libffmpeg.so -version`, exits with SIGSEGV (139). The crash is in the system linker while loading a dependency: `linker64 ElfReader::LoadSegments → memset`, `SEGV_ACCERR`, the known symptom of a 4 KB-aligned segment on a 16 KB kernel.
+- **Cause isolated:** with the five libwebp/libsharpyuv libraries removed, the crash is gone and the linker stops instead with `library "libwebpmux.so" not found: needed by libavcodec.so.61.19.101`. All other FFmpeg and Python libraries load.
+- **Impact:** on 16 KB devices yt-dlp can't merge video and audio (most YouTube qualities above 360p), embed thumbnails, write metadata or convert audio. Direct single-file downloads and extraction still work. A full YouTube merge through the app wasn't run because the app couldn't stay alive in the starved emulator; the direct test shows it can't work.
+- **What FFmpeg uses from libwebp:** `libavcodec` needs only `libwebp.so` and `libwebpmux.so`, and only 15 encoder functions (`WebPEncode`, `WebPAnimEncoder*`, `WebPPicture*`, `WebPConfigInitInternal`, `WebPMemoryWrite*`, `WebPFree`, `WebPCleanupTransparentArea`, `WebPValidateConfig`). Decoding WebP (YouTube thumbnails) uses FFmpeg's own decoder, so the app never needs libwebp itself.
+- **Upstream:** no release after `youtubedl-android` 0.18.1 (2025-11-16). The same problem is reported in yausername/youtubedl-android#365 (opened 2026-09-12, open, no replies).
+- **Fix options, by effort (none implemented; developer decides, target before the first release):**
+  1. **Stub libraries (smallest):** build `libwebp.so` and `libwebpmux.so` stubs, 16 KB aligned, that export the 15 functions and return failure, and swap them into `libffmpeg.zip.so` at build time. FFmpeg then loads; only WebP *encoding* (never used by the app) stops working. Needs a Gradle step that repackages the AAR's zip without breaking its symlink format, plus a device test. About half a day.
+  2. **Rebuild real libwebp** (same ABI) with the NDK and `-Wl,-z,max-page-size=16384`, swapped in the same way. Keeps WebP encoding. About a day.
+  3. **Wait for upstream** (#365): no effort, no timeline; adding our findings to the issue is an outward action that needs the developer's OK.
+  4. **Rebuild FFmpeg without libwebp** (or the whole package aligned): cleanest, but a full FFmpeg cross-build with the same codecs. Several days, and it has to be redone for every library update.
+  5. **Android 16 page-size compat mode:** not a fix for Android 15 devices, and unverified whether it covers binaries the app starts with `exec` (it targets the app process). Testable on the `android-36 ps16k` image.
+- **Urgency:** 16 KB devices are still rare (mostly newer Pixels with the developer option, and upcoming hardware), but Android is moving there; F-Droid and GitHub builds have no store deadline.
 
 ## 2026-12-07 — Device test (Poco X3, Android 12) and why some sites fail
 - **Share sheet never loaded (bug since Phase 4, fixed):** `ShareViewModel.start` called
@@ -268,7 +283,7 @@ release; not to be fixed in other sessions.
 - **16 KB alignment check** (`scripts/check_16kb_alignment.py`, 64-bit libraries incl. those inside `lib*.zip.so`): 550 ELF files in the arm64-v8a and x86_64 APKs. Python, QuickJS, aria2c, `libffmpeg.so` itself and 107 of 112 FFmpeg libraries are aligned. **Not aligned (0x1000):** `libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` in `libffmpeg.zip.so`, in both 64-bit ABIs. `libavcodec.so.61` needs `libwebp.so` and `libwebpmux.so`, and `libffmpeg.so` needs `libavcodec`, so FFmpeg as a whole may fail to start on 16 KB devices (merging, thumbnail embedding, metadata). The armeabi-v7a APK is all 4 KB, which doesn't matter: 16 KB devices are 64-bit.
 - **Renamed package on the phone (Poco X3, Android 12):** engine tests 6/6. YouTube extraction 12.5 s (bundled yt-dlp), 22.7 s after the update with QuickJS solving the challenge; first link with the automatic update 35.8 s.
 - **GitHub:** `Ahmed2Shk` isn't a member of `nawat-org`, so `NAWAT-ORG/ufuq` wasn't created. Instead the developer (Anas, `qugoba`) created `qugoba/UFUQ` and added `Ahmed2Shk` (Nawat's owner) as a collaborator. All branches were pushed there on the developer's instruction; the repo is **public**. History was checked for secrets first; commits use a GitHub noreply email.
-- **16 KB emulator test: not run yet.** The Android 15 `google_apis_ps16k` x86_64 image is still downloading; the result will be added here.
+- **16 KB emulator test:** run on 2026-12-11, see that entry above.
 - **Build note:** after renaming the package, an incremental build failed with a stale Hilt class (`io.github.Anas.ufuq.UfuqApplication`); `./gradlew clean` fixed it.
 
 ## 2026-12-04 — Phase 2 (download pipeline)
