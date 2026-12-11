@@ -44,8 +44,8 @@ Exact versions are in `gradle/libs.versions.toml`; re-verify before bumping.
     Arabic-Indic digits and the build fails.
 12. **Exports:** the MediaStore copy to `Download/Ufuq` is the only path; check free space first.
 13. **Backups** exclude `cookies/`, `vault/`, `vault-tmp/`, `tasks/`, `ytdlp-cache/` and the Room database.
-14. **16 KB pages:** Run the 16 KB check after any native dependency bump; known upstream exceptions
-    are listed in docs/PROGRESS.md.
+14. **16 KB pages:** Run the 16 KB check after any native dependency bump; it has no exceptions. The
+    build swaps youtubedl-android's 4 KB-aligned libwebp for stubs (`native/webp-stub`, SPEC §5A).
 
 ## Verify after every change
 Run this before reporting a task as done:

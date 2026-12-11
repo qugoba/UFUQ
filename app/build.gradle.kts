@@ -1,7 +1,20 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
 import com.android.build.api.variant.FilterConfiguration
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Properties
+import java.util.zip.ZipEntry
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
+import org.apache.commons.compress.archivers.zip.ZipFile
+
+buildscript {
+    dependencies {
+        // Rewrites libffmpeg.zip.so for 16 KB pages (end of this file).
+        classpath(libs.commons.compress)
+    }
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -206,4 +219,162 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.work.testing)
+}
+
+// ---- 16 KB page size: replace libwebp inside FFmpeg (docs/SPEC.md §5A) ----------------------
+//
+// youtubedl-android 0.18.1 ships 4 KB-aligned libwebp libraries inside libffmpeg.zip.so, so FFmpeg
+// crashes in the linker on 16 KB-page devices. libavcodec needs only libwebp.so and libwebpmux.so,
+// for WebP encoders Ufuq never uses. The build compiles 16 KB-aligned stand-ins from
+// native/webp-stub with the NDK and swaps them into the merged libffmpeg.zip.so, dropping the other
+// three libraries (libwebpdecoder, libwebpdemux, libsharpyuv), which only libwebp itself needs.
+
+/** Compiles native/webp-stub into libwebp.so and libwebpmux.so for every ABI the AARs ship. */
+@CacheableTask
+abstract class BuildWebpStubs : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: DirectoryProperty
+
+    @get:Internal
+    abstract val ndkDirectory: DirectoryProperty
+
+    @get:Input
+    abstract val ndkVersion: Property<String>
+
+    @get:Input
+    abstract val minSdk: Property<Int>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @TaskAction
+    fun build() {
+        val os = System.getProperty("os.name").lowercase()
+        val host = when {
+            os.contains("windows") -> "windows-x86_64"
+            os.contains("mac") -> "darwin-x86_64"
+            else -> "linux-x86_64"
+        }
+        val clang = ndkDirectory.get().file(
+            "toolchains/llvm/prebuilt/$host/bin/clang" + if (os.contains("windows")) ".exe" else "",
+        ).asFile
+        check(clang.isFile) { "NDK ${ndkVersion.get()} clang not found at $clang" }
+        val out = outputDir.get().asFile.apply { deleteRecursively(); mkdirs() }
+        val targets = mapOf(
+            "arm64-v8a" to "aarch64-linux-android",
+            "armeabi-v7a" to "armv7a-linux-androideabi",
+            "x86" to "i686-linux-android",
+            "x86_64" to "x86_64-linux-android",
+        )
+        for ((abi, triple) in targets) {
+            for ((library, source) in listOf("libwebp.so" to "webp.c", "libwebpmux.so" to "webpmux.c")) {
+                val target = File(out, "$abi/$library").apply { parentFile.mkdirs() }
+                execOperations.exec {
+                    commandLine(
+                        clang, "--target=$triple${minSdk.get()}", "-shared", "-fPIC", "-O2",
+                        "-Wall", "-Wextra", "-Werror", "-s",
+                        "-Wl,-soname,$library", "-Wl,-z,max-page-size=16384", "-Wl,--build-id=sha1",
+                        "-o", target, sources.get().file(source).asFile,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Last step of merge<Variant>NativeLibs: rewrites each merged libffmpeg.zip.so with the stubs.
+ * Every other entry is copied raw, so the Unix symlink entries youtubedl-android's ZipUtils relies
+ * on are kept. The new archive has a different size, which makes the library unpack it again after
+ * an app update.
+ */
+class SwapWebpInFfmpeg(private val stubs: Provider<Directory>) : Action<Task> {
+    private val dropped = Regex("""usr/lib/lib(webp|webpdecoder|webpdemux|webpmux|sharpyuv)\.so(\..+)?""")
+    private val replaced = mapOf("usr/lib/libwebp.so" to "libwebp.so", "usr/lib/libwebpmux.so" to "libwebpmux.so")
+    private val goneLibraries = listOf("libwebpdecoder.so", "libwebpdemux.so", "libsharpyuv.so")
+
+    // The libwebp functions libavcodec imports, all exported by native/webp-stub.
+    private val stubbedSymbols = setOf(
+        "WebPAnimEncoderAdd", "WebPAnimEncoderAssemble", "WebPAnimEncoderDelete",
+        "WebPAnimEncoderNewInternal", "WebPAnimEncoderOptionsInitInternal", "WebPCleanupTransparentArea",
+        "WebPConfigInitInternal", "WebPEncode", "WebPFree", "WebPMemoryWrite", "WebPMemoryWriterClear",
+        "WebPMemoryWriterInit", "WebPPictureFree", "WebPPictureInitInternal", "WebPValidateConfig",
+    )
+    private val webpSymbol = Regex("\u0000(WebP[A-Za-z]+)\u0000")
+
+    override fun execute(task: Task) {
+        val zips = task.outputs.files.asFileTree.matching { include("**/libffmpeg.zip.so") }.files
+        for (zip in zips) {
+            val abi = zip.parentFile.name
+            val stubDir = stubs.get().dir(abi).asFile
+            check(stubDir.isDirectory) { "No WebP stubs built for $abi" }
+            swap(zip, abi, stubDir)
+            task.logger.lifecycle("16 KB: replaced libwebp in $abi/libffmpeg.zip.so")
+        }
+    }
+
+    private fun swap(zip: File, abi: String, stubDir: File) {
+        val upstreamChanged = "youtubedl-android's FFmpeg package changed; re-check docs/SPEC.md §5A"
+        val temp = File(zip.path + ".tmp")
+        ZipFile.builder().setFile(zip).get().use { source ->
+            val entries = source.entriesInPhysicalOrder.toList()
+            val drop = entries.filter { dropped.matches(it.name) }
+            check(drop.map { it.name }.containsAll(replaced.keys) && drop.none { it.isUnixSymlink }) {
+                "$abi/libffmpeg.zip.so: libwebp entries not as expected. $upstreamChanged"
+            }
+            ZipArchiveOutputStream(temp).use { out ->
+                for (entry in entries) {
+                    if (dropped.matches(entry.name)) continue
+                    if (!entry.isDirectory && !entry.isUnixSymlink) {
+                        val text = source.getInputStream(entry).use { it.readBytes() }.toString(Charsets.ISO_8859_1)
+                        if (text.startsWith("\u007fELF")) {
+                            goneLibraries.firstOrNull { text.contains("\u0000$it\u0000") }?.let {
+                                error("$abi ${entry.name} needs $it, which the 16 KB swap removes. $upstreamChanged")
+                            }
+                            val missing = webpSymbol.findAll(text).map { it.groupValues[1] }.toSet() - stubbedSymbols
+                            check(missing.isEmpty()) {
+                                "$abi ${entry.name} uses libwebp functions the stubs lack: $missing. $upstreamChanged"
+                            }
+                        }
+                    }
+                    source.getRawInputStream(entry).use { out.addRawArchiveEntry(entry, it) }
+                }
+                for ((name, library) in replaced) {
+                    val original = entries.first { it.name == name }
+                    val entry = ZipArchiveEntry(name).apply {
+                        unixMode = original.unixMode
+                        time = original.time
+                        method = ZipEntry.DEFLATED
+                    }
+                    out.putArchiveEntry(entry)
+                    File(stubDir, library).inputStream().use { it.copyTo(out) }
+                    out.closeArchiveEntry()
+                }
+            }
+        }
+        Files.move(temp.toPath(), zip.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+android {
+    ndkVersion = libs.versions.ndk.get()
+}
+
+val webpStubs = tasks.register<BuildWebpStubs>("buildWebpStubs") {
+    sources.set(rootProject.layout.projectDirectory.dir("native/webp-stub"))
+    ndkDirectory.set(androidComponents.sdkComponents.ndkDirectory)
+    ndkVersion.set(libs.versions.ndk)
+    minSdk.set(libs.versions.minSdk.get().toInt())
+    outputDir.set(layout.buildDirectory.dir("intermediates/webp-stub"))
+}
+
+tasks.named { it.matches(Regex("merge\\w*NativeLibs")) }.configureEach {
+    inputs.files(webpStubs).withPropertyName("webpStubs").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Bump when SwapWebpInFfmpeg changes, so cached merge outputs are not reused.
+    inputs.property("swapWebpInFfmpeg", 1)
+    doLast(SwapWebpInFfmpeg(webpStubs.flatMap { it.outputDir }))
 }

@@ -90,7 +90,7 @@ class DownloadFlowInstrumentedTest {
     @Test
     fun t2_youTubeReusesExtractionAndMerges() = runBlocking {
         val engine = app.engine
-        val media = FetchMediaInfoUseCase(MediaInfoRepositoryImpl(engine, app.engineUpdates, app.applicationScope))(YOUTUBE_SHORT_URL)
+        val media = FetchMediaInfoUseCase(MediaInfoRepositoryImpl(engine, app.engineUpdates, app.cookies, app.applicationScope))(YOUTUBE_SHORT_URL)
         val statuses = Collections.synchronizedSet(mutableSetOf<DownloadStatus>())
         val phases = Collections.synchronizedSet(mutableSetOf<DownloadPhase>())
         val watcher = CoroutineScope(Dispatchers.Default)

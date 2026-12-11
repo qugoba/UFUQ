@@ -3,17 +3,8 @@
 Dated test results and decisions, newest first. Rules derived from them live in
 [SPEC.md](SPEC.md); this file keeps the evidence.
 
-## Known upstream 16 KB exceptions
-`scripts/check_16kb_alignment.py` reports these as "known upstream issue" instead of failing
-(`KNOWN_UPSTREAM`). Any other unaligned 64-bit library fails the check. Fix target: Phase 5, before
-release; not to be fixed in other sessions.
-
-| Library (inside `libffmpeg.zip.so`, arm64-v8a and x86_64) | Align | Source |
-|---|---|---|
-| `usr/lib/libwebp.so`, `libwebpdecoder.so`, `libwebpdemux.so`, `libwebpmux.so`, `libsharpyuv.so` | 0x1000 | youtubedl-android 0.18.1 (`ffmpeg` module) |
-
 ## Open risks
-- **16 KB page size (confirmed 2026-12-11):** FFmpeg can't start on 16 KB devices because of the five 4 KB-aligned libwebp libraries, so merging, thumbnail embedding, metadata and audio conversion all fail there. Python and QuickJS work.
+- **16 KB libwebp swap:** depends on the layout of youtubedl-android's `libffmpeg.zip.so`. The build fails if an update changes it (SPEC §5A); then the swap has to be re-checked, and dropped once upstream fixes yausername/youtubedl-android#365.
 - **yt-dlp auto-update:** a future yt-dlp may drop support for the bundled Python 3.12 or QuickJS. There is no health check or rollback after an update.
 - **Incomplete format lists:** if the connection drops while yt-dlp downloads YouTube's player code (~0.8 MB), it only warns `n challenge solving failed` and returns fewer formats.
 - **Extraction speed:** QuickJS challenge solving makes YouTube extraction ~22 s on a mid-range phone. A faster runtime can't be swapped in by passing another `quickjs:<path>` (the library's own path wins); options are overriding `libqjs.so` at packaging time or bundling `deno`/`node`.
@@ -24,12 +15,12 @@ release; not to be fixed in other sessions.
 - Retry extraction once when `n challenge solving failed` appears? (recommended)
 - Health check + rollback after a yt-dlp update? (recommended before the first release)
 - Phase 3 theme: wait for Stitch designs (Phase 0) or start from brand-color Material 3 defaults?
-- How to handle the 16 KB FFmpeg problem: options ranked in the 2026-12-11 entry. Still open, target before the first release.
 - Release signing key for GitHub Releases: created and kept by the developer (`keystore.properties`).
 
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | 16 KB: youtubedl-android's libwebp is replaced at build time by stubs compiled with the NDK (option 1 of the 2026-12-11 test); only the two libraries `libavcodec` needs are kept, the other three are removed. The 16 KB check has no exceptions any more. |
 | 2026-12-05 | Cookies: one encrypted store (Tink AES-256-GCM, Keystore-wrapped keyset without unlock), per-site profiles, a plain copy per yt-dlp run. |
 | 2026-12-05 | Extraction uses `--dump-single-json --flat-playlist --no-playlist`; playlists are picked per entry with one height limit for all. |
 | 2026-12-05 | SponsorBlock removes `sponsor,selfpromo,interaction` only (intros and outros stay), YouTube only, off by default. |
@@ -48,6 +39,17 @@ release; not to be fixed in other sessions.
 | 2026-11-30 | Wi-Fi lock `HIGH_PERF` on API 29–33 only. |
 | 2026-11-30 | GPL-3.0 `LICENSE` and README added. |
 
+## 2026-12-11 — 16 KB fix: libwebp stubs swapped into FFmpeg
+Developer chose option 1 below. Details in SPEC §5A; code in `native/webp-stub/` and at the end of `app/build.gradle.kts`.
+- **What the build needs:** `DT_NEEDED` of every ELF file in `libffmpeg.zip.so`, `libpython.zip.so` and `libaria2c.zip.so` (arm64-v8a, armeabi-v7a, x86_64): only `libavcodec.so.61.19.101` needs `libwebp.so` and `libwebpmux.so`. `libwebpdecoder`, `libwebpdemux` and `libsharpyuv` are needed only by the libwebp libraries themselves, so they are removed. `libavcodec` imports 15 libwebp functions (all encoder); the stubs export exactly these and nothing needs `libsharpyuv`.
+- **Stubs:** NDK 28.2.13676358 clang, `--target=<triple>24`, `-Wl,-soname,libwebp.so` / `libwebpmux.so`, `-Wl,-z,max-page-size=16384`; 3–5 KB each, LOAD align 0x4000 on all four ABIs.
+- **Archive:** rewritten with commons-compress 1.27.1, other entries copied raw: 184 → 181 entries, all 55 Unix symlink entries kept, CRCs OK. The library re-unpacks FFmpeg when the zip size changes (`ffmpegLibVersion` = file length), so updates pick it up.
+- **16 KB check (strict, no allowlist):** 544 64-bit libraries in the 3 debug APKs, all aligned. The old APK now fails it, as expected.
+- **16 KB emulator (Android 15 `google_apis_ps16k`, page size 16384):** `DownloadFlowInstrumentedTest.t2_youTubeReusesExtractionAndMerges` passed: video and audio downloaded separately, merged (`MERGING`), saved (498 KB). From the app's unpacked folder: `ffmpeg -version` (7.1.1), a synthetic video+audio merge and a PNG round trip work; a real YouTube WebP thumbnail decodes to JPEG (FFmpeg's own decoder). Asking for the `libwebp` encoder fails cleanly ("Error while opening encoder", exit 171), no crash.
+- **Device tests had stopped compiling:** Phase 5 added `CookieStore` to `MediaInfoRepositoryImpl`, and `EngineInstrumentedTest`/`DownloadFlowInstrumentedTest` still passed the old arguments. Fixed (they now pass `app.cookies`).
+- **Verify:** `testDebugUnitTest assembleDebug lintDebug` passes: 133 unit tests, 0 failures; lint 0 errors (14 warnings; the new one is `NewerVersionAvailable` for commons-compress 1.28.0, kept at 1.27.1 to match AGP).
+- **Not tested here:** the other device tests on the 16 KB image, and a real 16 KB phone.
+
 ## 2026-12-11 — 16 KB page-size test (Android 15 emulator)
 Image `system-images;android-35;google_apis_ps16k;x86_64` (rev 5), AVD `ufuq_16k`; `getconf PAGE_SIZE` = 16384, kernel 6.6.50-android15. Host RAM was down to 0.8 GB free, so the app process itself was killed twice while unpacking (lowmemorykiller, then an ART `ReferenceQueueDaemon` crash): an environment problem, not app code. FFmpeg was therefore tested directly: both zips (`libpython.zip.so`, `libffmpeg.zip.so`) unpacked by hand in the app's files (`run-as`), symlinks restored, `LD_LIBRARY_PATH` in the library's order (python, then ffmpeg).
 - **Result: FFmpeg can't start.** Every call, including `libffmpeg.so -version`, exits with SIGSEGV (139). The crash is in the system linker while loading a dependency: `linker64 ElfReader::LoadSegments → memset`, `SEGV_ACCERR`, the known symptom of a 4 KB-aligned segment on a 16 KB kernel.
@@ -55,7 +57,7 @@ Image `system-images;android-35;google_apis_ps16k;x86_64` (rev 5), AVD `ufuq_16k
 - **Impact:** on 16 KB devices yt-dlp can't merge video and audio (most YouTube qualities above 360p), embed thumbnails, write metadata or convert audio. Direct single-file downloads and extraction still work. A full YouTube merge through the app wasn't run because the app couldn't stay alive in the starved emulator; the direct test shows it can't work.
 - **What FFmpeg uses from libwebp:** `libavcodec` needs only `libwebp.so` and `libwebpmux.so`, and only 15 encoder functions (`WebPEncode`, `WebPAnimEncoder*`, `WebPPicture*`, `WebPConfigInitInternal`, `WebPMemoryWrite*`, `WebPFree`, `WebPCleanupTransparentArea`, `WebPValidateConfig`). Decoding WebP (YouTube thumbnails) uses FFmpeg's own decoder, so the app never needs libwebp itself.
 - **Upstream:** no release after `youtubedl-android` 0.18.1 (2025-11-16). The same problem is reported in yausername/youtubedl-android#365 (opened 2026-09-12, open, no replies).
-- **Fix options, by effort (none implemented; developer decides, target before the first release):**
+- **Fix options, by effort (option 1 chosen and done, see the entry above):**
   1. **Stub libraries (smallest):** build `libwebp.so` and `libwebpmux.so` stubs, 16 KB aligned, that export the 15 functions and return failure, and swap them into `libffmpeg.zip.so` at build time. FFmpeg then loads; only WebP *encoding* (never used by the app) stops working. Needs a Gradle step that repackages the AAR's zip without breaking its symlink format, plus a device test. About half a day.
   2. **Rebuild real libwebp** (same ABI) with the NDK and `-Wl,-z,max-page-size=16384`, swapped in the same way. Keeps WebP encoding. About a day.
   3. **Wait for upstream** (#365): no effort, no timeline; adding our findings to the issue is an outward action that needs the developer's OK.

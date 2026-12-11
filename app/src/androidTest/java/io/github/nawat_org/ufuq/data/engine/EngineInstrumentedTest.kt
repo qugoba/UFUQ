@@ -42,7 +42,7 @@ class EngineInstrumentedTest {
         get() = app.engine
 
     private val fetchMediaInfo
-        get() = FetchMediaInfoUseCase(MediaInfoRepositoryImpl(engine, app.engineUpdates, app.applicationScope))
+        get() = FetchMediaInfoUseCase(MediaInfoRepositoryImpl(engine, app.engineUpdates, app.cookies, app.applicationScope))
 
     /** Keeps the bundled yt-dlp until [t6_updatesBeforeFirstFetchAndSolvesChallenge] turns updates on. */
     @Before

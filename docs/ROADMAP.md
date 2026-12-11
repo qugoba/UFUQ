@@ -11,6 +11,7 @@ Each phase starts only after the developer approves it.
 | 2026-11-30 | Phase 1: safe automatic yt-dlp updates (checksum, idle install, weekly) | `838517e` | `phase-1-engine` |
 | 2026-12-04 | Phase 2: Room queue, DownloadWorker, pause/resume/cancel, process-tree kill, export, notifications | `bbacd41` | `phase-2-downloads` |
 | 2026-12 | Before Phase 3: package `io.github.nawat_org.ufuq`, docs split, database excluded from backups, APK names, 16 KB check | `e9d1e9c`, `d8f67f9` | `main` |
+| 2026-12-11 | 16 KB fix: libwebp stubs swapped into `libffmpeg.zip.so` at build time; YouTube merge passes on the 16 KB emulator | (this branch) | `fix-16kb-libwebp` |
 
 `main` contains everything up to `phase-3-prep`; Phase 3 work happens on `phase-3`. Remote: `github.com/qugoba/UFUQ` (public).
 
@@ -25,4 +26,4 @@ Each phase starts only after the developer approves it.
   4. Check whether MIUI blocks opening the app from a notification.
 - **Phase 4 — Share Interceptor:** a transparent `ShareActivity` for `ACTION_SEND` (`text/plain`) that opens the format picker over the other app and enqueues in the background. *Done (2026-12-05; not yet tested on the phone).*
 - **Phase 4.5 — Privacy:** history toggle (SPEC §6G) and encrypted vault (§6H): key management, unlock/auto-lock, `FLAG_SECURE`, download-to-vault with generic Room rows, move-in/export, Media3 encrypted playback, crypto tests. *Done (2026-12-05; not yet tested on the phone).*
-- **Phase 5 — Advanced & Release:** cookies (§6F), playlist selection, SponsorBlock (`--sponsorblock-remove`), parallel video + audio (§6I.4), R8/ProGuard rules, F-Droid / GitHub Releases builds (`copyReleaseApks`). *Done in code (2026-12-05; not yet tested on the phone).* Still open before the first release: the release signing key (the developer's), the 16 KB libwebp exceptions (PROGRESS.md), screenshots and icon for the store listing, and the final device test round.
+- **Phase 5 — Advanced & Release:** cookies (§6F), playlist selection, SponsorBlock (`--sponsorblock-remove`), parallel video + audio (§6I.4), R8/ProGuard rules, F-Droid / GitHub Releases builds (`copyReleaseApks`). *Done in code (2026-12-05; not yet tested on the phone).* Still open before the first release: the release signing key (the developer's), screenshots and icon for the store listing, and the final device test round.
