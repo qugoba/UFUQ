@@ -1,0 +1,331 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ufuq — Home</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'dusk-orange': '#E8743B',
+        'light-primary': '#A3420E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFDBCB',
+        'light-on-primary-container': '#3A1200',
+        'light-secondary': '#77584B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBCD',
+        'light-on-secondary-container': '#2C160C',
+        'light-tertiary': '#715D25',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFE39E',
+        'light-on-tertiary-container': '#241A00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FFF8F5',
+        'light-on-background': '#231915',
+        'light-surface': '#FFF8F5',
+        'light-surface-dim': '#EDD5CC',
+        'light-surface-bright': '#FFF8F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF1EC',
+        'light-surface-container': '#FEEAE2',
+        'light-surface-container-high': '#F9E4DC',
+        'light-surface-container-highest': '#F6DED5',
+        'light-on-surface': '#231915',
+        'light-surface-variant': '#F6DED5',
+        'light-on-surface-variant': '#53433D',
+        'light-outline': '#85736C',
+        'light-outline-variant': '#D8C2B9',
+        'light-inverse-surface': '#382E2A',
+        'light-inverse-on-surface': '#FFEDE7',
+        'light-inverse-primary': '#FFB691',
+        'dark-primary': '#FFB691',
+        'dark-on-primary': '#5B2100',
+        'dark-primary-container': '#7E3000',
+        'dark-on-primary-container': '#FFDBCB',
+        'dark-secondary': '#E6BEAD',
+        'dark-on-secondary': '#442A1F',
+        'dark-secondary-container': '#5D4034',
+        'dark-on-secondary-container': '#FFDBCD',
+        'dark-tertiary': '#DEC482',
+        'dark-on-tertiary': '#3D2E00',
+        'dark-tertiary-container': '#56450F',
+        'dark-on-tertiary-container': '#FCE09B',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1A120E',
+        'dark-on-background': '#F9E1D7',
+        'dark-surface': '#1A120E',
+        'dark-surface-dim': '#1A120E',
+        'dark-surface-bright': '#3D302A',
+        'dark-surface-container-lowest': '#130D0A',
+        'dark-surface-container-low': '#231915',
+        'dark-surface-container': '#281D18',
+        'dark-surface-container-high': '#332722',
+        'dark-surface-container-highest': '#3E312B',
+        'dark-on-surface': '#F9E1D7',
+        'dark-surface-variant': '#53433D',
+        'dark-on-surface-variant': '#D8C2B9',
+        'dark-outline': '#A08D85',
+        'dark-outline-variant': '#53433D',
+        'dark-inverse-surface': '#F9E1D7',
+        'dark-inverse-on-surface': '#382E2A',
+        'dark-inverse-primary': '#A3420E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+        'touch-target': '48px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-sm': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'display-sm-mobile': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-10 bg-light-surface px-page-margin pt-gutter-md pb-gutter-sm flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm min-h-touch-target">
+        <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Ufuq</span>
+      </div>
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Settings" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-light-on-surface-variant hover:bg-light-surface-container-high active:bg-light-surface-container-highest transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+        <span class="material-symbols-rounded text-headline-sm" aria-hidden="true">settings</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-md pb-gutter-xl flex flex-col gap-gutter-xl">
+
+      <!-- URL Input & Primary Fetch Action -->
+      <section aria-label="Download link input" class="flex flex-col gap-gutter-md">
+
+        <!-- Outlined URL Field -->
+        <div data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+          <label for="video-url-input" class="sr-only font-label text-label-md" data-design-text-token="label-md">Paste a video link</label>
+          <div class="flex items-center gap-gutter-xs w-full min-h-[56px] pl-gutter-lg pr-gutter-xs rounded-lg bg-light-surface-container-lowest border border-light-outline focus-within:border-2 focus-within:border-light-primary transition-colors duration-state-change">
+            <span aria-hidden="true" class="material-symbols-rounded text-title-lg text-light-on-surface-variant shrink-0">link</span>
+            <input id="video-url-input" type="url" inputmode="url" placeholder="Paste a video link" class="w-full border-0 bg-transparent p-0 font-body text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+            <div class="flex items-center shrink-0">
+              <button id="paste-url-btn" type="button" aria-label="Paste link from clipboard" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-light-on-surface-variant hover:bg-light-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+                <span class="material-symbols-rounded text-title-lg" aria-hidden="true">content_paste</span>
+              </button>
+              <button id="clear-url-btn" type="button" aria-label="Clear link" class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-light-on-surface-variant hover:bg-light-surface-container-high transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+                <span class="material-symbols-rounded text-title-lg" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clipboard Suggestion Chip -->
+        <div class="flex items-center">
+          <button id="clipboard-chip-btn" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-sm min-h-touch-target px-gutter-lg rounded-lg bg-light-primary-container/70 border border-light-outline-variant text-light-on-primary-container font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <span class="material-symbols-rounded text-title-md text-light-primary shrink-0" aria-hidden="true">content_paste_go</span>
+            <span data-design-text-token="label-md">Link found in clipboard — Download?</span>
+          </button>
+        </div>
+
+        <!-- Full-Width Primary Fetch Button -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center min-h-touch-target px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+          <span data-design-text-token="label-lg">Fetch</span>
+        </button>
+
+      </section>
+
+      <!-- Recent Downloads Section -->
+      <section aria-labelledby="recent-downloads-heading" class="flex flex-col gap-gutter-md">
+        <h2 id="recent-downloads-heading" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Recent downloads</h2>
+
+        <ul data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="flex flex-col gap-gutter-md">
+          <!-- Item 1: Downloading -->
+          <li class="p-gutter-md rounded-lg bg-light-surface-container-low flex items-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDyaIhPdqsa9KcHdG7o4qtYkfycfqjxZNEK3FCKRgTAGDK0Qts2YP-2o00Bj5YYsYC0vZ0KBkExxiICRyhm3FlzKXzGpwDT51_buvYxiBYsVlYGK0btApT78So34KZQxvueuarCv2FJu56_I18uvpcAub0Ud32pG6q44VS8MSHllyaZIdgQFPlr0eGQNqrpRJvbvRasYnG8RrKapr_ba3XpyiwEiFC6cNBEZlvoPreVKm0AsyYMlKFkmFCh25QIhHFhyKE" alt="Thumbnail for Desert Clay Courtyards: Passive Cooling in Modern Architecture" class="w-28 aspect-video rounded-md object-cover shrink-0 bg-light-surface-container-high">
+            <div class="min-w-0 flex-1 flex flex-col gap-gutter-xs">
+              <p class="font-title text-title-sm text-light-on-surface line-clamp-2 text-pretty" data-design-text-token="title-sm">Desert Clay Courtyards: Passive Cooling in Modern Architecture</p>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-body-sm text-light-primary tabular-nums" data-design-text-token="body-sm">Downloading · 42% · 1.2 MB/s</span>
+                <div role="progressbar" aria-label="Download progress" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100" class="w-full h-1 rounded-full bg-light-surface-container-highest overflow-hidden">
+                  <div class="h-full w-[42%] rounded-full bg-dusk-orange"></div>
+                </div>
+              </div>
+            </div>
+          </li>
+
+          <!-- Item 2: Completed -->
+          <li class="p-gutter-md rounded-lg bg-light-surface-container-low flex items-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDPU12oqK3U30ba8ZvutC0gxpTMVOV64convYDw13qeAsu_cJzfISYvwNGq7PbpIJzb1ExJfAkz-elFlYzi9WAf7mzUlR06orTkqty_skmxmF2_rHDwXP2SjLvl9l82Cgnb2XK__CzC70bdQo2XlNifFhKdaB5MitkzDyITwMmZ_HHpBHIEtnpMVxmiDL25hLECmQiAYC1jnirWiCNK31t55m7uMdgZmHpbYSzsJNjCVJZ04JdJ5pP_BqCZ" alt="Thumbnail for Maqam Hijaz — Live Acoustic Oud Studio Session" class="w-28 aspect-video rounded-md object-cover shrink-0 bg-light-surface-container-high">
+            <div class="min-w-0 flex-1 flex flex-col gap-gutter-xs">
+              <p class="font-title text-title-sm text-light-on-surface line-clamp-2 text-pretty" data-design-text-token="title-sm">Maqam Hijaz — Live Acoustic Oud Studio Session (24-bit Audio)</p>
+              <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Completed · 82 MB</span>
+            </div>
+          </li>
+
+          <!-- Item 3: Failed -->
+          <li>
+            <button type="button" class="w-full text-left p-gutter-md rounded-lg bg-light-surface-container-low hover:bg-light-surface-container transition-colors duration-state-change flex items-center gap-gutter-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrByuOFf5pAueoYSX7Kd5wH3cJOC18jE5MDKRShyZSaLKJke_o1F60EBRQxbBw1h0jHDb8EFqRRxVHNb9rAmTVjjGzVO-YLVZTmJTd4iivAJI8BoPfD5JCN5OOJOCLvnmP5VbXfHxZ0R1mXedW06NfjmTuBSF2-TGNK2Q6ptk3XfbKG9a09ngVlfTJ2ydV9qV8rctympnyYHz9C907M0LOuo-LFTiRJ63GtkaJVPFfKmks3wiQzCIjO8gflhidFaEPdteYc" alt="Thumbnail for Dusk Over Jebel Akhdar — 4K HDR Timelapse" class="w-28 aspect-video rounded-md object-cover shrink-0 bg-light-surface-container-high">
+              <div class="min-w-0 flex-1 flex flex-col gap-gutter-xs">
+                <p class="font-title text-title-sm text-light-on-surface line-clamp-2 text-pretty" data-design-text-token="title-sm">Dusk Over Jebel Akhdar — 4K HDR Mountain Timelapse</p>
+                <span class="font-body text-body-sm text-light-error flex items-center gap-gutter-xs" data-design-text-token="body-sm">
+                  <span class="material-symbols-rounded text-body-md shrink-0" aria-hidden="true">refresh</span>
+                  <span>Failed · Tap to retry</span>
+                </span>
+              </div>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (4 items) -->
+    <nav aria-label="Primary navigation" class="sticky bottom-0 z-10 bg-light-surface-container border-t border-light-outline-variant/40 px-gutter-sm py-gutter-sm">
+      <ul class="grid grid-cols-4 items-center gap-gutter-xs">
+        <li>
+          <a href="#home" aria-current="page" class="min-h-touch-target py-gutter-xs flex flex-col items-center justify-center gap-gutter-xs rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <span class="inline-flex items-center justify-center px-gutter-lg py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container">
+              <span class="material-symbols-rounded text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Home</span>
+          </a>
+        </li>
+        <li>
+          <a href="#downloads" class="min-h-touch-target py-gutter-xs flex flex-col items-center justify-center gap-gutter-xs rounded-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <span class="inline-flex items-center justify-center px-gutter-lg py-gutter-xs rounded-full">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">download</span>
+            </span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Downloads</span>
+          </a>
+        </li>
+        <li>
+          <a href="#history" class="min-h-touch-target py-gutter-xs flex flex-col items-center justify-center gap-gutter-xs rounded-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <span class="inline-flex items-center justify-center px-gutter-lg py-gutter-xs rounded-full">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">history</span>
+            </span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">History</span>
+          </a>
+        </li>
+        <li>
+          <a href="#vault" class="min-h-touch-target py-gutter-xs flex flex-col items-center justify-center gap-gutter-xs rounded-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <span class="inline-flex items-center justify-center px-gutter-lg py-gutter-xs rounded-full">
+              <span class="material-symbols-rounded text-title-lg" aria-hidden="true">lock</span>
+            </span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Vault</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const urlInput = document.getElementById('video-url-input');
+      const pasteBtn = document.getElementById('paste-url-btn');
+      const clearBtn = document.getElementById('clear-url-btn');
+      const chipBtn = document.getElementById('clipboard-chip-btn');
+
+      const sampleUrl = 'https://youtu.be/dQw4w9WgXcQ';
+
+      if (pasteBtn && urlInput) {
+        pasteBtn.addEventListener('click', function () {
+          urlInput.value = sampleUrl;
+          urlInput.focus();
+        });
+      }
+
+      if (clearBtn && urlInput) {
+        clearBtn.addEventListener('click', function () {
+          urlInput.value = '';
+          urlInput.focus();
+        });
+      }
+
+      if (chipBtn && urlInput) {
+        chipBtn.addEventListener('click', function () {
+          urlInput.value = sampleUrl;
+          urlInput.focus();
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,356 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">أُفُق</string>
+    <string name="publisher">من فينكس</string>
+
+    <string name="channel_downloads">التنزيلات</string>
+    <string name="channel_download_events">تحديثات التنزيل</string>
+    <string name="download_untitled">بلا عنوان</string>
+    <string name="phase_waiting">بانتظار البدء</string>
+    <string name="phase_extracting">جارٍ قراءة معلومات الوسائط</string>
+    <string name="phase_downloading">جارٍ التنزيل</string>
+    <string name="phase_downloading_video">جارٍ تنزيل الفيديو</string>
+    <string name="phase_downloading_audio">جارٍ تنزيل الصوت</string>
+    <string name="phase_merging">جارٍ دمج الفيديو والصوت</string>
+    <string name="phase_post_processing">جارٍ الإنهاء</string>
+    <string name="phase_saving">جارٍ الحفظ في التنزيلات</string>
+    <string name="notification_size_of_total">%1$s من %2$s</string>
+    <string name="notification_speed">%1$s/ث</string>
+    <string name="notification_eta">متبقٍّ %1$s</string>
+    <string name="notification_completed">اكتمل التنزيل. اضغط للفتح.</string>
+    <string name="notification_failed">فشل التنزيل</string>
+    <string name="notification_paused_time_limit">توقّف مؤقتًا: انتهى الوقت اليومي الذي يسمح به أندرويد للتنزيل في الخلفية. اضغط «متابعة» للإكمال.</string>
+    <string name="notification_paused_background">توقّف مؤقتًا: لا يسمح أندرويد ببدء التنزيل والتطبيق في الخلفية. اضغط «متابعة» للإكمال.</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">متابعة</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_cancel">إلغاء</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_downloads">التنزيلات</string>
+    <string name="nav_history">السجل</string>
+    <string name="nav_vault">الخزنة</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Home -->
+    <string name="url_label">الصق رابط فيديو</string>
+    <string name="action_paste">لصق</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_fetch">جلب</string>
+    <string name="action_dismiss">إخفاء</string>
+    <string name="action_download">تنزيل</string>
+    <string name="clipboard_link_found">وُجد رابط في الحافظة — تنزيل؟</string>
+    <string name="recent_downloads">آخر التنزيلات</string>
+    <string name="recent_empty">ستظهر هنا التنزيلات التي تبدأها.</string>
+    <string name="downloads_empty_title">لا توجد تنزيلات بعد</string>
+    <string name="downloads_empty_body">الصق رابطًا في الرئيسية لتبدأ</string>
+    <string name="action_go_home">الذهاب إلى الرئيسية</string>
+    <string name="action_open">فتح</string>
+    <string name="action_share">مشاركة</string>
+    <string name="history_search">ابحث في التنزيلات</string>
+    <string name="history_filter_all">الكل</string>
+    <string name="history_hint">اضغط للفتح · اضغط مطوّلًا للمشاركة</string>
+    <string name="history_no_results">لا توجد تنزيلات مطابقة</string>
+    <string name="history_no_app">لا يوجد تطبيق يفتح هذا الملف</string>
+    <string name="history_empty_title">لا شيء هنا بعد</string>
+    <string name="history_empty_body">ستظهر التنزيلات المكتملة هنا</string>
+    <string name="action_back">رجوع</string>
+    <string name="settings_downloads">التنزيلات</string>
+    <string name="settings_default_quality">الجودة الافتراضية</string>
+    <string name="settings_quality_best">أفضل جودة متاحة</string>
+    <string name="settings_audio_format">صيغة الصوت</string>
+    <string name="settings_audio_original">الأصلية</string>
+    <string name="settings_concurrent">التنزيلات المتزامنة</string>
+    <string name="settings_folder">مجلد التنزيل</string>
+    <string name="settings_notifications">السماح بالإشعارات</string>
+    <string name="settings_notifications_summary">تعرض تقدّم التنزيل خارج التطبيق</string>
+    <string name="settings_engine">المحرك</string>
+    <string name="settings_ytdlp_version">إصدار yt-dlp</string>
+    <string name="settings_update_engine">تحديث المحرك</string>
+    <string name="settings_engine_updated">تم تحديث yt-dlp</string>
+    <string name="settings_engine_up_to_date">yt-dlp محدّث</string>
+    <string name="settings_engine_update_failed">تعذّر تحديث yt-dlp. تحقّق من الاتصال.</string>
+    <string name="settings_auto_update">التحديث التلقائي</string>
+    <string name="settings_auto_update_summary">يتحقق من وجود yt-dlp جديد مرة في الأسبوع</string>
+    <string name="settings_aria2c_summary">تنزيل بعدة اتصالات للملفات المباشرة (ليس يوتيوب)</string>
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_theme">السمة</string>
+    <string name="settings_theme_system">حسب النظام</string>
+    <string name="settings_theme_light">فاتحة</string>
+    <string name="settings_theme_dark">داكنة</string>
+    <string name="settings_dynamic_color">ألوان الخلفية</string>
+    <string name="settings_dynamic_color_summary">استخدام ألوان خلفية الشاشة بدل ألوان أُفُق</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_language_system">لغة النظام</string>
+    <string name="settings_about">حول التطبيق</string>
+    <string name="settings_version">الإصدار</string>
+    <string name="settings_license">الرخصة</string>
+    <string name="settings_source">الشفرة المصدرية</string>
+    <string name="enqueued_message">أُضيف إلى التنزيلات</string>
+    <string name="enqueue_failed">تعذّرت إضافة هذا التنزيل</string>
+
+    <!-- Share sheet (Phase 4) -->
+    <string name="share_quick_download">تنزيل سريع</string>
+    <string name="share_open_app">فتح التطبيق</string>
+    <string name="share_no_link">لم يُعثر على رابط في النص المُشارَك</string>
+
+    <!-- Vault (Phase 4.5) -->
+    <string name="vault_private_download">تنزيل خاص</string>
+    <string name="notification_saved_to_vault">حُفظ في الخزنة</string>
+    <string name="notification_unlock_to_save">افتح الخزنة لإكمال الحفظ</string>
+
+    <string name="action_delete">حذف</string>
+    <string name="picker_save_to_vault">حفظ في الخزنة المشفّرة</string>
+    <string name="picker_save_to_vault_note">مخفي عن التطبيقات الأخرى ولا يُحفظ في التنزيلات</string>
+
+    <!-- History: privacy (Phase 4.5) -->
+    <string name="history_delete_title">حذف من السجل؟</string>
+    <string name="history_delete_body">يُزال العنصر من قائمة أُفُق.</string>
+    <string name="history_delete_file">احذف الملف أيضًا</string>
+    <string name="history_file_kept">تعذّر حذف الملف، وما زال في Download/Ufuq</string>
+    <string name="history_move_to_vault">نقل إلى الخزنة</string>
+    <string name="history_moved_to_vault">نُقل إلى الخزنة</string>
+    <string name="history_original_kept">صار في الخزنة، لكن تعذّر حذف الأصل</string>
+    <string name="history_move_failed">تعذّر نقل الملف إلى الخزنة</string>
+    <string name="history_vault_locked">افتح الخزنة أولًا من الإعدادات ← الخزنة</string>
+    <string name="history_paused_title">السجل متوقف</string>
+    <string name="history_paused_body">ملفاتك باقية في Download/Ufuq، لكن أُفُق لا يحتفظ بقائمة.</string>
+    <string name="history_enable">تفعيل السجل</string>
+    <string name="history_privacy_settings">إعدادات الخصوصية</string>
+
+    <!-- Settings: privacy (Phase 4.5) -->
+    <string name="settings_privacy">الخصوصية</string>
+    <string name="settings_save_history">حفظ السجل</string>
+    <string name="settings_save_history_summary">الاحتفاظ بقائمة التنزيلات المكتملة</string>
+    <string name="settings_history_off_title">إيقاف السجل؟</string>
+    <string name="settings_history_off_body">لن تُضاف التنزيلات الجديدة إلى القائمة. تبقى الملفات في Download/Ufuq.</string>
+    <string name="settings_history_off_clear">امسح السجل الحالي أيضًا</string>
+    <string name="settings_history_off_confirm">إيقاف</string>
+    <string name="settings_clear_history">مسح السجل</string>
+    <string name="settings_clear_history_title">مسح السجل؟</string>
+    <string name="settings_clear_history_body">تُزال التنزيلات المكتملة من القائمة، وتبقى التنزيلات الجارية.</string>
+    <string name="settings_clear_history_files">احذف الملفات أيضًا</string>
+    <string name="settings_clear_history_confirm">مسح</string>
+    <string name="settings_history_cleared">مُسح السجل</string>
+    <string name="settings_vault_auto_lock">القفل التلقائي للخزنة</string>
+    <string name="settings_auto_lock_immediately">فورًا</string>
+    <string name="settings_auto_lock_one_minute">بعد دقيقة</string>
+    <string name="settings_auto_lock_five_minutes">بعد ٥ دقائق</string>
+
+    <!-- Vault screen (Phase 4.5) -->
+    <string name="vault_open">فتح الخزنة</string>
+    <string name="vault_setup_title">الخزنة المشفّرة</string>
+    <string name="vault_setup_body">احتفظ بملفات مشفّرة داخل أُفُق، مخفية عن المعرض والتطبيقات الأخرى. افتحها ببصمتك أو برمز PIN أو بكلمة مرور.</string>
+    <string name="vault_warning_no_recovery">لا توجد طريقة استرجاع: حذف أُفُق أو مسح بياناته أو نسيان رمز الخزنة أو كلمة مرورها يُضيّع كل ملفات الخزنة. ومع طريقة البصمة، إزالة قفل الشاشة تفعل ذلك أيضًا.</string>
+    <string name="vault_warning_root">الخزنة تحمي من التطبيقات الأخرى ومن الاطلاع العابر، لا من جوال مكسور الحماية (روت).</string>
+    <string name="vault_setup_action">إعداد الخزنة</string>
+    <string name="vault_setup_failed">تعذّر إعداد الخزنة</string>
+    <string name="vault_needs_screen_lock">ضع رمزًا أو نمطًا أو كلمة مرور لجوالك أولًا.</string>
+    <string name="vault_open_security_settings">فتح إعدادات الأمان</string>
+    <string name="vault_prompt_title">فتح الخزنة</string>
+    <string name="vault_prompt_subtitle">استخدم بصمتك أو قفل الشاشة</string>
+    <string name="vault_locked_title">الخزنة مقفلة</string>
+    <string name="vault_locked_body">الملفات هنا مشفّرة ومخفية عن التطبيقات الأخرى.</string>
+    <string name="vault_unlock">فتح</string>
+    <string name="vault_unlock_failed">تعذّر فتح الخزنة</string>
+    <string name="vault_use_pin">لم يفتح ذلك المفتاح. جرّب الرمز أو النمط أو كلمة المرور.</string>
+    <string name="vault_security_note">AES-256-GCM · لقطات الشاشة محظورة</string>
+    <string name="vault_key_lost_title">لا يمكن فتح الخزنة</string>
+    <string name="vault_key_lost_body">حُذف مفتاحها، مثلًا لأن قفل الشاشة أُزيل. لا يمكن استرجاع الملفات التي فيها.</string>
+    <string name="vault_reset">إعادة ضبط الخزنة</string>
+    <string name="vault_reset_title">إعادة ضبط الخزنة؟</string>
+    <string name="vault_reset_body">تُحذف كل ملفات الخزنة نهائيًا.</string>
+    <string name="vault_lock_now">اقفل الآن</string>
+    <string name="vault_banner">كل الملفات مشفّرة · تُقفل تلقائيًا عند الخروج</string>
+    <string name="vault_empty">لا ملفات بعد. فعّل \"حفظ في الخزنة المشفّرة\" عند التنزيل، أو انقل ملفًا إليها.</string>
+    <string name="vault_move_in">نقل ملف إلى الخزنة</string>
+    <string name="vault_play">تشغيل</string>
+    <string name="vault_export">حفظ نسخة</string>
+    <string name="vault_export_title">حفظ نسخة في Download/Ufuq؟</string>
+    <string name="vault_export_body">ستكون النسخة مرئية للتطبيقات الأخرى، ويبقى الملف في الخزنة.</string>
+    <string name="vault_exported">حُفظ في Download/Ufuq</string>
+    <string name="vault_export_failed">تعذّر تصدير الملف</string>
+    <string name="vault_delete_title">حذف من الخزنة؟</string>
+    <string name="vault_delete_body">سيُحذف الملف نهائيًا.</string>
+    <string name="vault_delete_failed">تعذّر حذف الملف</string>
+    <string name="vault_method_title">طريقة الفتح</string>
+    <string name="vault_method_biometric">البصمة أو قفل الشاشة</string>
+    <string name="vault_method_biometric_summary">المقاييس الحيوية للجوال، أو رمزه أو نمطه أو كلمة مروره</string>
+    <string name="vault_method_pin">رمز PIN</string>
+    <string name="vault_method_pin_summary">أرقام خاصة بالخزنة</string>
+    <string name="vault_method_password">كلمة مرور</string>
+    <string name="vault_method_password_summary">كلمة مرور خاصة بالخزنة</string>
+    <string name="vault_new_pin_title">اختر رمز PIN</string>
+    <string name="vault_new_password_title">اختر كلمة مرور</string>
+    <string name="vault_new_secret_note">لا يمكن استرجاعه: إذا نسيته تضيع ملفات الخزنة.</string>
+    <string name="vault_pin_hint">من 4 إلى 12 رقمًا</string>
+    <string name="vault_password_hint">6 أحرف على الأقل</string>
+    <string name="vault_field_pin">رمز PIN</string>
+    <string name="vault_field_password">كلمة المرور</string>
+    <string name="vault_field_confirm">أعد إدخاله</string>
+    <string name="vault_secret_mismatch">غير متطابقين</string>
+    <string name="vault_show_secret">إظهار</string>
+    <string name="vault_hide_secret">إخفاء</string>
+    <string name="vault_wrong_pin">رمز PIN غير صحيح</string>
+    <string name="vault_wrong_password">كلمة المرور غير صحيحة</string>
+    <string name="vault_too_many_attempts">محاولات خاطئة كثيرة. حاول مجددًا بعد %1$s.</string>
+    <string name="vault_method_changed">تغيّرت طريقة الفتح</string>
+    <string name="vault_method_change_failed">تعذّر تغيير طريقة الفتح</string>
+    <string name="vault_take_out">إخراج من الخزنة</string>
+    <string name="vault_take_out_title">إخراج هذا الملف؟</string>
+    <string name="vault_take_out_body">سيعود إلى %1$s وستراه التطبيقات الأخرى مجددًا.</string>
+    <string name="vault_taken_out">أُعيد إلى %1$s</string>
+    <string name="vault_take_out_failed">تعذّر إخراج الملف</string>
+    <string name="settings_vault">الخزنة</string>
+    <string name="settings_vault_not_set_up">غير مُعدّة</string>
+    <string name="settings_vault_locked">مقفلة</string>
+    <string name="settings_vault_unlocked">مفتوحة</string>
+    <string name="settings_vault_key_lost">لا يمكن فتحها</string>
+    <string name="settings_vault_method">طريقة الفتح</string>
+    <string name="settings_vault_method_locked">%1$s · افتح الخزنة لتغييرها</string>
+    <string name="action_continue">متابعة</string>
+    <plurals name="vault_pending">
+        <item quantity="zero">افتح الخزنة لإكمال حفظ %d تنزيل خاص</item>
+        <item quantity="one">افتح الخزنة لإكمال حفظ تنزيل خاص واحد</item>
+        <item quantity="two">افتح الخزنة لإكمال حفظ تنزيلين خاصين</item>
+        <item quantity="few">افتح الخزنة لإكمال حفظ %d تنزيلات خاصة</item>
+        <item quantity="many">افتح الخزنة لإكمال حفظ %d تنزيلًا خاصًا</item>
+        <item quantity="other">افتح الخزنة لإكمال حفظ %d تنزيل خاص</item>
+    </plurals>
+    <plurals name="vault_saving">
+        <item quantity="zero">جارٍ حفظ %d تنزيل خاص…</item>
+        <item quantity="one">جارٍ حفظ تنزيل خاص واحد…</item>
+        <item quantity="two">جارٍ حفظ تنزيلين خاصين…</item>
+        <item quantity="few">جارٍ حفظ %d تنزيلات خاصة…</item>
+        <item quantity="many">جارٍ حفظ %d تنزيلًا خاصًا…</item>
+        <item quantity="other">جارٍ حفظ %d تنزيل خاص…</item>
+    </plurals>
+
+    <!-- Task status -->
+    <string name="status_queued">في الانتظار</string>
+    <string name="status_fetching">جارٍ الجلب</string>
+    <string name="status_downloading">جارٍ التنزيل</string>
+    <string name="status_merging">جارٍ الدمج</string>
+    <string name="status_paused">متوقف مؤقتًا</string>
+    <string name="status_saving_to_vault">جارٍ الحفظ في الخزنة</string>
+    <string name="status_completed">مكتمل</string>
+    <string name="status_failed">فشل</string>
+    <string name="status_canceled">ملغى</string>
+
+    <!-- Format picker -->
+    <string name="picker_loading_title">جارٍ جلب الصيغ…</string>
+    <string name="picker_error_title">تعذّرت قراءة هذا الرابط</string>
+    <string name="picker_tab_video">فيديو</string>
+    <string name="picker_tab_audio">صوت</string>
+    <string name="picker_original_video">الفيديو الأصلي</string>
+    <string name="picker_original_audio">الصوت الأصلي (بدون تحويل)</string>
+    <string name="picker_convert_to">تحويل إلى %1$s</string>
+    <string name="picker_convert_note">التحويل يعيد ترميز الصوت، وهو أبطأ.</string>
+    <string name="picker_size_about">حوالي %1$s</string>
+    <string name="picker_height">%1$dp</string>
+    <string name="picker_height_fps">%1$dp%2$d</string>
+    <string name="picker_kbps">%1$d ك.ب/ث</string>
+    <string name="thumbnail">صورة مصغّرة</string>
+
+    <!-- المرحلة 5: الكوكيز -->
+    <string name="settings_cookies">الكوكيز</string>
+    <string name="settings_cookies_none">لا مواقع</string>
+    <string name="cookies_title">الكوكيز</string>
+    <string name="cookies_add">إضافة كوكيز</string>
+    <string name="cookies_login">تسجيل الدخول بالمتصفح</string>
+    <string name="cookies_import">استيراد cookies.txt</string>
+    <string name="cookies_clear_all">مسح كل الكوكيز</string>
+    <string name="cookies_clear_all_title">مسح كل الكوكيز؟</string>
+    <string name="cookies_clear_all_body">ستتوقف التنزيلات التي تتطلب تسجيل الدخول حتى تضيف الكوكيز مجددًا. وسيُسجَّل الخروج من المتصفح داخل التطبيق أيضًا.</string>
+    <string name="cookies_cleared">تم مسح الكوكيز</string>
+    <string name="cookies_empty_title">لا كوكيز</string>
+    <string name="cookies_empty_body">أضف كوكيز لتنزيل ما يحتاج تسجيل دخولك: المقاطع الخاصة أو المخصصة للأعضاء أو المقيّدة بالعمر.</string>
+    <string name="cookies_profile_details">%1$s · استُورد %2$s</string>
+    <string name="cookies_remove_title">إزالة كوكيز %1$s؟</string>
+    <string name="cookies_remove_body">لن تستخدم التنزيلات من هذا الموقع تسجيل دخولك بعد الآن.</string>
+    <string name="cookies_remove_hint">اضغط مطولًا على موقع لإزالته.</string>
+    <string name="cookies_warning_title">الكوكيز مثل كلمات المرور</string>
+    <string name="cookies_warning_body">أي شخص يملك هذه الكوكيز يستطيع استخدام حسابك. يحفظها أُفُق مشفّرة على هذا الهاتف ولا يشاركها أبدًا.\n\nاستخدم حساباتك فقط. قد يقيّد يوتيوب الحسابات المستخدمة بهذه الطريقة أو يضع عليها علامة، لذا الحساب الثاني أسلم. الكوكيز تنتهي صلاحيتها: عندما تبدأ التنزيلات بالفشل سجّل الدخول من جديد.</string>
+    <string name="cookies_warning_accept">فهمت</string>
+    <string name="cookies_import_failed">هذا الملف ليس ملف cookies.txt</string>
+    <string name="cookies_saved">حُفظت كوكيز %1$s</string>
+    <string name="cookies_suggested">%1$s يتطلب تسجيل الدخول</string>
+    <string name="cookies_suggested_action">تسجيل الدخول إلى %1$s</string>
+    <string name="cookies_choose_site">تسجيل الدخول إلى</string>
+    <string name="cookies_other_site">موقع آخر…</string>
+    <string name="cookies_other_site_title">عنوان الموقع</string>
+    <string name="cookies_other_site_hint">https://example.com/login</string>
+    <string name="cookies_login_title">تسجيل الدخول إلى %1$s</string>
+    <string name="cookies_login_done">تم</string>
+    <string name="cookies_login_none">لا كوكيز بعد. سجّل الدخول أولًا ثم اضغط تم.</string>
+    <string name="login_required_title">يلزم تسجيل الدخول</string>
+    <string name="login_required_body">هذا المقطع يحتاج حسابًا مسجّل الدخول. أضف كوكيز لهذا الموقع للمتابعة.</string>
+    <string name="login_required_action">إضافة كوكيز</string>
+    <string name="action_remove">إزالة</string>
+    <plurals name="cookies_count">
+        <item quantity="zero">لا كوكيز</item>
+        <item quantity="one">كوكي واحد</item>
+        <item quantity="two">كوكيان</item>
+        <item quantity="few">%d كوكيز</item>
+        <item quantity="many">%d كوكي</item>
+        <item quantity="other">%d كوكي</item>
+    </plurals>
+    <plurals name="cookies_sites">
+        <item quantity="zero">لا مواقع</item>
+        <item quantity="one">موقع واحد</item>
+        <item quantity="two">موقعان</item>
+        <item quantity="few">%d مواقع</item>
+        <item quantity="many">%d موقعًا</item>
+        <item quantity="other">%d موقع</item>
+    </plurals>
+    <plurals name="cookies_imported">
+        <item quantity="zero">لم تُستورد كوكيز</item>
+        <item quantity="one">استُوردت كوكيز موقع واحد</item>
+        <item quantity="two">استُوردت كوكيز موقعين</item>
+        <item quantity="few">استُوردت كوكيز %d مواقع</item>
+        <item quantity="many">استُوردت كوكيز %d موقعًا</item>
+        <item quantity="other">استُوردت كوكيز %d موقع</item>
+    </plurals>
+
+    <!-- المرحلة 5: قوائم التشغيل وSponsorBlock والتنزيل المتوازي -->
+    <string name="playlist_select_all">تحديد الكل</string>
+    <string name="playlist_quality_best">الأفضل</string>
+    <string name="playlist_unavailable">بلا عنوان</string>
+    <plurals name="playlist_count">
+        <item quantity="zero">لا مقاطع</item>
+        <item quantity="one">مقطع واحد</item>
+        <item quantity="two">مقطعان</item>
+        <item quantity="few">%d مقاطع</item>
+        <item quantity="many">%d مقطعًا</item>
+        <item quantity="other">%d مقطع</item>
+    </plurals>
+    <plurals name="playlist_selected">
+        <item quantity="zero">لا شيء محدد</item>
+        <item quantity="one">واحد محدد</item>
+        <item quantity="two">اثنان محددان</item>
+        <item quantity="few">%d محددة</item>
+        <item quantity="many">%d محددًا</item>
+        <item quantity="other">%d محدد</item>
+    </plurals>
+    <plurals name="playlist_download">
+        <item quantity="zero">تنزيل</item>
+        <item quantity="one">تنزيل مقطع واحد</item>
+        <item quantity="two">تنزيل مقطعين</item>
+        <item quantity="few">تنزيل %d مقاطع</item>
+        <item quantity="many">تنزيل %d مقطعًا</item>
+        <item quantity="other">تنزيل %d مقطع</item>
+    </plurals>
+    <plurals name="playlist_enqueued">
+        <item quantity="zero">لم يُضف شيء إلى قائمة الانتظار</item>
+        <item quantity="one">أُضيف تنزيل واحد إلى قائمة الانتظار</item>
+        <item quantity="two">أُضيف تنزيلان إلى قائمة الانتظار</item>
+        <item quantity="few">أُضيفت %d تنزيلات إلى قائمة الانتظار</item>
+        <item quantity="many">أُضيف %d تنزيلًا إلى قائمة الانتظار</item>
+        <item quantity="other">أُضيف %d تنزيل إلى قائمة الانتظار</item>
+    </plurals>
+    <string name="picker_sponsorblock">تخطّي الإعلانات المدمجة</string>
+    <string name="picker_sponsorblock_note">يقص مقاطع الرعاة والترويج الذاتي (SponsorBlock)</string>
+    <string name="settings_parallel">الفيديو والصوت بالتوازي</string>
+    <string name="settings_parallel_summary">تجريبي: تنزيل المسارين معًا ثم دمجهما</string>
+</resources>

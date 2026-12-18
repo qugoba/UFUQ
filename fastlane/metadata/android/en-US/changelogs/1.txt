@@ -1,0 +1,1 @@
+First release: fast YouTube & web downloads (NewPipeExtractor, yt-dlp, curl_cffi, aria2c), share popup, queue & history, encrypted vault (Biometric/PIN/Password), cookies, playlists, SponsorBlock, and full 16 KB page-size support.

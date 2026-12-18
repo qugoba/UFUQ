@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ufuq — Cookies</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'dusk-orange': '#E8743B',
+        'light-primary': '#A3420E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFDBCB',
+        'light-on-primary-container': '#3A1200',
+        'light-secondary': '#77584B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBCD',
+        'light-on-secondary-container': '#2C160C',
+        'light-tertiary': '#715D25',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFE39E',
+        'light-on-tertiary-container': '#241A00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FFF8F5',
+        'light-on-background': '#231915',
+        'light-surface': '#FFF8F5',
+        'light-surface-dim': '#EDD5CC',
+        'light-surface-bright': '#FFF8F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF1EC',
+        'light-surface-container': '#FEEAE2',
+        'light-surface-container-high': '#F9E4DC',
+        'light-surface-container-highest': '#F6DED5',
+        'light-on-surface': '#231915',
+        'light-surface-variant': '#F6DED5',
+        'light-on-surface-variant': '#53433D',
+        'light-outline': '#85736C',
+        'light-outline-variant': '#D8C2B9',
+        'light-inverse-surface': '#382E2A',
+        'light-inverse-on-surface': '#FFEDE7',
+        'light-inverse-primary': '#FFB691',
+        'dark-primary': '#FFB691',
+        'dark-on-primary': '#5B2100',
+        'dark-primary-container': '#7E3000',
+        'dark-on-primary-container': '#FFDBCB',
+        'dark-secondary': '#E6BEAD',
+        'dark-on-secondary': '#442A1F',
+        'dark-secondary-container': '#5D4034',
+        'dark-on-secondary-container': '#FFDBCD',
+        'dark-tertiary': '#DEC482',
+        'dark-on-tertiary': '#3D2E00',
+        'dark-tertiary-container': '#56450F',
+        'dark-on-tertiary-container': '#FCE09B',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1A120E',
+        'dark-on-background': '#F9E1D7',
+        'dark-surface': '#1A120E',
+        'dark-surface-dim': '#1A120E',
+        'dark-surface-bright': '#3D302A',
+        'dark-surface-container-lowest': '#130D0A',
+        'dark-surface-container-low': '#231915',
+        'dark-surface-container': '#281D18',
+        'dark-surface-container-high': '#332722',
+        'dark-surface-container-highest': '#3E312B',
+        'dark-on-surface': '#F9E1D7',
+        'dark-surface-variant': '#53433D',
+        'dark-on-surface-variant': '#D8C2B9',
+        'dark-outline': '#A08D85',
+        'dark-outline-variant': '#53433D',
+        'dark-inverse-surface': '#F9E1D7',
+        'dark-inverse-on-surface': '#382E2A',
+        'dark-inverse-primary': '#A3420E',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+        'touch-target': '48px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-sm': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '600' }],
+        'display-sm-mobile': ['32px', { lineHeight: '40px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto bg-light-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Background Cookies Screen (dimmed behind one-time warning dialog) -->
+    <div aria-hidden="true" class="pointer-events-none select-none flex-1 flex flex-col justify-between">
+      <!-- Top App Bar -->
+      <header class="bg-light-surface px-gutter-xs pt-gutter-md pb-gutter-sm flex items-center gap-gutter-xs border-b border-light-outline-variant/30">
+        <span class="inline-flex items-center justify-center w-touch-target h-touch-target rounded-full text-light-on-surface">
+          <span class="material-symbols-rounded text-headline-sm">arrow_back</span>
+        </span>
+        <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Cookies</span>
+      </header>
+
+      <!-- Profiles List + FAB Menu + Clear All -->
+      <main class="flex-1 px-page-margin py-gutter-lg flex flex-col justify-between gap-gutter-lg">
+        <ul class="flex flex-col gap-gutter-md">
+          <!-- Profile Card 1 -->
+          <li class="p-gutter-lg rounded-lg bg-light-surface-container-low flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+                <span class="font-title text-title-md" data-design-text-token="title-md">E</span>
+              </div>
+              <div class="min-w-0 flex flex-col">
+                <span class="font-title text-title-sm text-light-on-surface truncate" data-design-text-token="title-sm">example.com</span>
+                <span class="font-body text-body-sm text-light-on-surface tabular-nums" data-design-text-token="body-sm">14 cookies · imported Dec 4</span>
+              </div>
+            </div>
+            <span class="w-[52px] h-[32px] rounded-full bg-light-primary p-1 flex items-center justify-end shrink-0">
+              <span class="w-6 h-6 rounded-full bg-light-on-primary flex items-center justify-center">
+                <span class="material-symbols-rounded text-body-md text-light-primary">check</span>
+              </span>
+            </span>
+          </li>
+
+          <!-- Profile Card 2 -->
+          <li class="p-gutter-lg rounded-lg bg-light-surface-container-low flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-rounded text-title-lg">language</span>
+              </div>
+              <div class="min-w-0 flex flex-col">
+                <span class="font-title text-title-sm text-light-on-surface truncate" data-design-text-token="title-sm">media.example.org</span>
+                <span class="font-body text-body-sm text-light-on-surface tabular-nums" data-design-text-token="body-sm">8 cookies · imported Nov 28</span>
+              </div>
+            </div>
+            <span class="w-[52px] h-[32px] rounded-full bg-light-surface-container-highest border-2 border-light-outline p-1 flex items-center justify-start shrink-0">
+              <span class="w-4 h-4 rounded-full bg-light-outline ml-0.5"></span>
+            </span>
+          </li>
+        </ul>
+
+        <!-- Extended FAB + Open Menu + Destructive Clear Button -->
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col items-end gap-gutter-xs">
+            <div class="w-56 py-gutter-xs rounded-lg bg-light-surface-container-lowest border border-light-outline-variant flex flex-col">
+              <div class="min-h-touch-target px-gutter-lg flex items-center gap-gutter-md text-light-on-surface">
+                <span class="material-symbols-rounded text-title-lg">captive_portal</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Login with browser</span>
+              </div>
+              <div class="min-h-touch-target px-gutter-lg flex items-center gap-gutter-md text-light-on-surface">
+                <span class="material-symbols-rounded text-title-lg">upload_file</span>
+                <span class="font-body text-body-md" data-design-text-token="body-md">Import cookies.txt</span>
+              </div>
+            </div>
+            <div class="inline-flex items-center gap-gutter-sm min-h-touch-target px-gutter-lg rounded-lg bg-light-primary-container text-light-on-primary-container">
+              <span class="material-symbols-rounded text-title-lg">add</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Add cookies</span>
+            </div>
+          </div>
+
+          <div class="w-full inline-flex items-center justify-center min-h-touch-target px-gutter-xl rounded-full border border-light-outline text-light-on-surface font-label text-label-lg">
+            <span data-design-text-token="label-lg">Clear all cookies</span>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Scrim + One-Time Warning Dialog -->
+    <div class="fixed inset-0 z-20 flex items-center justify-center p-gutter-xl bg-light-on-surface/45">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="cookie-warning-title" aria-describedby="cookie-warning-desc" class="w-full max-w-sm rounded-xl bg-light-surface-container-high text-light-on-surface p-gutter-xl flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <span class="material-symbols-rounded text-headline-sm text-light-primary shrink-0" aria-hidden="true">security</span>
+          <h2 id="cookie-warning-title" class="font-headline text-title-lg text-light-on-surface text-balance" data-design-text-token="title-lg">Cookies are like passwords</h2>
+        </div>
+
+        <p id="cookie-warning-desc" class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Anyone with these cookies can use your account. Ufuq keeps them encrypted on this phone and never shares them.</p>
+
+        <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm">
+          <button type="button" class="inline-flex items-center justify-center min-h-touch-target px-gutter-lg rounded-full text-light-primary font-label text-label-lg hover:bg-light-surface-container-highest transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <span data-design-text-token="label-lg">Cancel</span>
+          </button>
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center min-h-touch-target px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <span data-design-text-token="label-lg">I understand</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+
+</body></html>

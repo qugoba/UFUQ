@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ufuq</string>
+    <string name="publisher">by Phoenix</string>
+
+    <string name="channel_downloads">Downloads</string>
+    <string name="channel_download_events">Download updates</string>
+    <string name="download_untitled">Untitled</string>
+    <string name="phase_waiting">Waiting to start</string>
+    <string name="phase_extracting">Reading media details</string>
+    <string name="phase_downloading">Downloading</string>
+    <string name="phase_downloading_video">Downloading video</string>
+    <string name="phase_downloading_audio">Downloading audio</string>
+    <string name="phase_merging">Merging video and audio</string>
+    <string name="phase_post_processing">Finishing up</string>
+    <string name="phase_saving">Saving to Downloads</string>
+    <string name="notification_size_of_total">%1$s of %2$s</string>
+    <string name="notification_speed">%1$s/s</string>
+    <string name="notification_eta">%1$s left</string>
+    <string name="notification_completed">Download complete. Tap to open.</string>
+    <string name="notification_failed">Download failed</string>
+    <string name="notification_paused_time_limit">Paused: Android\'s daily time limit for background downloads was reached. Tap Resume to continue.</string>
+    <string name="notification_paused_background">Paused: Android doesn\'t allow the download to start while the app is in the background. Tap Resume to continue.</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="nav_history">History</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="url_label">Paste a video link</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_fetch">Fetch</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_download">Download</string>
+    <string name="clipboard_link_found">Link found in clipboard — Download?</string>
+    <string name="recent_downloads">Recent downloads</string>
+    <string name="recent_empty">Downloads you start will appear here.</string>
+    <string name="downloads_empty_title">No downloads yet</string>
+    <string name="downloads_empty_body">Paste a link on Home to start</string>
+    <string name="action_go_home">Go to Home</string>
+    <string name="action_open">Open</string>
+    <string name="action_share">Share</string>
+    <string name="history_search">Search downloads</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_hint">Tap to open · Long-press to share</string>
+    <string name="history_no_results">No downloads match</string>
+    <string name="history_no_app">No app can open this file</string>
+    <string name="history_empty_title">Nothing here yet</string>
+    <string name="history_empty_body">Completed downloads will show up here</string>
+    <string name="action_back">Back</string>
+    <string name="settings_downloads">Downloads</string>
+    <string name="settings_default_quality">Default quality</string>
+    <string name="settings_quality_best">Best available</string>
+    <string name="settings_audio_format">Audio format</string>
+    <string name="settings_audio_original">Original</string>
+    <string name="settings_concurrent">Concurrent downloads</string>
+    <string name="settings_folder">Download folder</string>
+    <string name="settings_notifications">Allow notifications</string>
+    <string name="settings_notifications_summary">Shows download progress outside the app</string>
+    <string name="settings_engine">Engine</string>
+    <string name="settings_ytdlp_version">yt-dlp version</string>
+    <string name="settings_update_engine">Update engine</string>
+    <string name="settings_engine_updated">yt-dlp updated</string>
+    <string name="settings_engine_up_to_date">yt-dlp is up to date</string>
+    <string name="settings_engine_update_failed">Couldn\'t update yt-dlp. Check the connection.</string>
+    <string name="settings_auto_update">Automatic updates</string>
+    <string name="settings_auto_update_summary">Checks for a new yt-dlp once a week</string>
+    <string name="settings_aria2c_summary">Multi-connection downloads for direct files (not YouTube)</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Wallpaper colors</string>
+    <string name="settings_dynamic_color_summary">Use colors from your wallpaper instead of Ufuq\'s</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="language_arabic" translatable="false">العربية</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_license">License</string>
+    <string name="settings_source">Source code</string>
+    <string name="settings_aria2c" translatable="false">aria2c</string>
+    <string name="settings_folder_path" translatable="false">Download/Ufuq</string>
+    <string name="settings_license_name" translatable="false">GPL-3.0</string>
+    <string name="enqueued_message">Added to downloads</string>
+    <string name="enqueue_failed">Couldn\'t add this download</string>
+
+    <!-- Share sheet (Phase 4) -->
+    <string name="share_quick_download">Quick download</string>
+    <string name="share_open_app">Open app</string>
+    <string name="share_no_link">No link found in the shared text</string>
+
+    <!-- Vault (Phase 4.5) -->
+    <string name="vault_private_download">Private download</string>
+    <string name="notification_saved_to_vault">Saved to the vault</string>
+    <string name="notification_unlock_to_save">Unlock the vault to finish saving</string>
+
+    <string name="action_delete">Delete</string>
+    <string name="picker_save_to_vault">Save to encrypted vault</string>
+    <string name="picker_save_to_vault_note">Hidden from other apps; not saved to Downloads</string>
+
+    <!-- History: privacy (Phase 4.5) -->
+    <string name="history_delete_title">Delete from history?</string>
+    <string name="history_delete_body">The item is removed from Ufuq\'s list.</string>
+    <string name="history_delete_file">Also delete the file</string>
+    <string name="history_file_kept">The file couldn\'t be deleted; it is still in Download/Ufuq</string>
+    <string name="history_move_to_vault">Move to vault</string>
+    <string name="history_moved_to_vault">Moved to the vault</string>
+    <string name="history_original_kept">In the vault, but the original couldn\'t be deleted</string>
+    <string name="history_move_failed">Couldn\'t move the file to the vault</string>
+    <string name="history_vault_locked">Unlock the vault first, in Settings → Vault</string>
+    <string name="history_paused_title">History is paused</string>
+    <string name="history_paused_body">Your files stay in Download/Ufuq. Ufuq just isn\'t keeping a list.</string>
+    <string name="history_enable">Enable history</string>
+    <string name="history_privacy_settings">Privacy settings</string>
+
+    <!-- Settings: privacy (Phase 4.5) -->
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_save_history">Save history</string>
+    <string name="settings_save_history_summary">Keep a list of finished downloads</string>
+    <string name="settings_history_off_title">Pause history?</string>
+    <string name="settings_history_off_body">New downloads won\'t be listed. Files stay in Download/Ufuq.</string>
+    <string name="settings_history_off_clear">Also clear existing history</string>
+    <string name="settings_history_off_confirm">Pause</string>
+    <string name="settings_clear_history">Clear history</string>
+    <string name="settings_clear_history_title">Clear history?</string>
+    <string name="settings_clear_history_body">Finished downloads are removed from the list. Downloads in progress stay.</string>
+    <string name="settings_clear_history_files">Also delete the files</string>
+    <string name="settings_clear_history_confirm">Clear</string>
+    <string name="settings_history_cleared">History cleared</string>
+    <string name="settings_vault_auto_lock">Vault auto-lock</string>
+    <string name="settings_auto_lock_immediately">Immediately</string>
+    <string name="settings_auto_lock_one_minute">After 1 minute</string>
+    <string name="settings_auto_lock_five_minutes">After 5 minutes</string>
+
+    <!-- Vault screen (Phase 4.5) -->
+    <string name="vault_open">Open vault</string>
+    <string name="vault_setup_title">Encrypted vault</string>
+    <string name="vault_setup_body">Keep files encrypted inside Ufuq, hidden from the gallery and other apps. Open it with your fingerprint, a PIN or a password.</string>
+    <string name="vault_warning_no_recovery">There is no recovery: uninstalling Ufuq, clearing its data or forgetting the vault\'s PIN or password deletes or locks away every file in the vault. With the fingerprint method, removing your screen lock does too.</string>
+    <string name="vault_warning_root">The vault protects against other apps and casual access, not against a rooted phone.</string>
+    <string name="vault_setup_action">Set up vault</string>
+    <string name="vault_setup_failed">Couldn\'t set up the vault</string>
+    <string name="vault_needs_screen_lock">Set a PIN, pattern or password for your phone first.</string>
+    <string name="vault_open_security_settings">Open security settings</string>
+    <string name="vault_prompt_title">Unlock the vault</string>
+    <string name="vault_prompt_subtitle">Use your fingerprint or screen lock</string>
+    <string name="vault_locked_title">Vault is locked</string>
+    <string name="vault_locked_body">Files here are encrypted and hidden from other apps.</string>
+    <string name="vault_unlock">Unlock</string>
+    <string name="vault_unlock_failed">Couldn\'t unlock the vault</string>
+    <string name="vault_use_pin">That didn\'t unlock the key. Try your PIN, pattern or password.</string>
+    <string name="vault_security_note">AES-256-GCM · screenshots blocked</string>
+    <string name="vault_key_lost_title">The vault can\'t be opened</string>
+    <string name="vault_key_lost_body">Its key was deleted, for example because the screen lock was removed. The files in it can\'t be recovered.</string>
+    <string name="vault_reset">Reset vault</string>
+    <string name="vault_reset_title">Reset the vault?</string>
+    <string name="vault_reset_body">All files in the vault are deleted for good.</string>
+    <string name="vault_lock_now">Lock now</string>
+    <string name="vault_banner">All files encrypted · auto-locks when you leave</string>
+    <string name="vault_empty">No files yet. Turn on \"Save to encrypted vault\" when downloading, or move a file in.</string>
+    <string name="vault_move_in">Move a file to the vault</string>
+    <string name="vault_play">Play</string>
+    <string name="vault_export">Save a copy</string>
+    <string name="vault_export_title">Save a copy to Download/Ufuq?</string>
+    <string name="vault_export_body">The copy will be visible to other apps. The file stays in the vault.</string>
+    <string name="vault_exported">Saved to Download/Ufuq</string>
+    <string name="vault_export_failed">Couldn\'t export the file</string>
+    <string name="vault_delete_title">Delete from the vault?</string>
+    <string name="vault_delete_body">The file will be gone for good.</string>
+    <string name="vault_delete_failed">Couldn\'t delete the file</string>
+    <string name="vault_method_title">Unlock with</string>
+    <string name="vault_method_biometric">Fingerprint or screen lock</string>
+    <string name="vault_method_biometric_summary">The phone\'s biometrics, or its own PIN, pattern or password</string>
+    <string name="vault_method_pin">PIN</string>
+    <string name="vault_method_pin_summary">Digits only for the vault</string>
+    <string name="vault_method_password">Password</string>
+    <string name="vault_method_password_summary">A password only for the vault</string>
+    <string name="vault_new_pin_title">Choose a PIN</string>
+    <string name="vault_new_password_title">Choose a password</string>
+    <string name="vault_new_secret_note">It can\'t be recovered: if you forget it, the files in the vault are lost.</string>
+    <string name="vault_pin_hint">4 to 12 digits</string>
+    <string name="vault_password_hint">At least 6 characters</string>
+    <string name="vault_field_pin">PIN</string>
+    <string name="vault_field_password">Password</string>
+    <string name="vault_field_confirm">Enter it again</string>
+    <string name="vault_secret_mismatch">They don\'t match</string>
+    <string name="vault_show_secret">Show</string>
+    <string name="vault_hide_secret">Hide</string>
+    <string name="vault_wrong_pin">Wrong PIN</string>
+    <string name="vault_wrong_password">Wrong password</string>
+    <string name="vault_too_many_attempts">Too many wrong tries. Try again in %1$s.</string>
+    <string name="vault_method_changed">Unlock method changed</string>
+    <string name="vault_method_change_failed">Couldn\'t change the unlock method</string>
+    <string name="vault_take_out">Take out of the vault</string>
+    <string name="vault_take_out_title">Take this file out?</string>
+    <string name="vault_take_out_body">It goes back to %1$s and other apps can see it again.</string>
+    <string name="vault_taken_out">Moved back to %1$s</string>
+    <string name="vault_take_out_failed">Couldn\'t take the file out</string>
+    <string name="settings_vault">Vault</string>
+    <string name="settings_vault_not_set_up">Not set up</string>
+    <string name="settings_vault_locked">Locked</string>
+    <string name="settings_vault_unlocked">Open</string>
+    <string name="settings_vault_key_lost">Can\'t be opened</string>
+    <string name="settings_vault_method">Unlock method</string>
+    <string name="settings_vault_method_locked">%1$s · open the vault to change it</string>
+    <string name="action_continue">Continue</string>
+    <plurals name="vault_pending">
+        <item quantity="one">Unlock to finish saving %d private download</item>
+        <item quantity="other">Unlock to finish saving %d private downloads</item>
+    </plurals>
+    <plurals name="vault_saving">
+        <item quantity="one">Saving %d private download…</item>
+        <item quantity="other">Saving %d private downloads…</item>
+    </plurals>
+
+    <!-- Task status -->
+    <string name="status_queued">Queued</string>
+    <string name="status_fetching">Fetching</string>
+    <string name="status_downloading">Downloading</string>
+    <string name="status_merging">Merging</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_saving_to_vault">Saving to vault</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_canceled">Canceled</string>
+
+    <!-- Format picker -->
+    <string name="picker_loading_title">Getting the formats…</string>
+    <string name="picker_error_title">Couldn\'t read this link</string>
+    <string name="picker_tab_video">Video</string>
+    <string name="picker_tab_audio">Audio</string>
+    <string name="picker_original_video">Original video</string>
+    <string name="picker_original_audio">Original audio (no conversion)</string>
+    <string name="picker_convert_to">Convert to %1$s</string>
+    <string name="picker_convert_note">Converting re-encodes the audio, which is slower.</string>
+    <string name="picker_size_about">About %1$s</string>
+    <string name="picker_height">%1$dp</string>
+    <string name="picker_height_fps">%1$dp%2$d</string>
+    <string name="picker_kbps">%1$d kbps</string>
+    <string name="thumbnail">Thumbnail</string>
+
+    <!-- Phase 5: cookies (SPEC §6F, Stitch 07 and 02-login-required) -->
+    <string name="settings_cookies">Cookies</string>
+    <string name="settings_cookies_none">No sites</string>
+    <string name="cookies_title">Cookies</string>
+    <string name="cookies_add">Add cookies</string>
+    <string name="cookies_login">Login with browser</string>
+    <string name="cookies_import">Import cookies.txt</string>
+    <string name="cookies_clear_all">Clear all cookies</string>
+    <string name="cookies_clear_all_title">Clear all cookies?</string>
+    <string name="cookies_clear_all_body">Downloads that need a login will stop working until you add cookies again. The in-app browser is signed out too.</string>
+    <string name="cookies_cleared">Cookies cleared</string>
+    <string name="cookies_empty_title">No cookies</string>
+    <string name="cookies_empty_body">Add cookies to download what needs your login: private, members-only or age-restricted videos.</string>
+    <string name="cookies_profile_details">%1$s · imported %2$s</string>
+    <string name="cookies_remove_title">Remove cookies for %1$s?</string>
+    <string name="cookies_remove_body">Downloads from this site will no longer use your login.</string>
+    <string name="cookies_remove_hint">Long-press a site to remove it.</string>
+    <string name="cookies_warning_title">Cookies are like passwords</string>
+    <string name="cookies_warning_body">Anyone with these cookies can use your account. Ufuq keeps them encrypted on this phone and never shares them.\n\nUse only your own accounts. YouTube may limit or flag accounts used this way, so a second account is safer. Cookies expire: when downloads start failing, log in again.</string>
+    <string name="cookies_warning_accept">I understand</string>
+    <string name="cookies_import_failed">That file isn\'t a cookies.txt file</string>
+    <string name="cookies_saved">Cookies saved for %1$s</string>
+    <string name="cookies_suggested">%1$s needs a login</string>
+    <string name="cookies_suggested_action">Log in to %1$s</string>
+    <string name="cookies_choose_site">Log in to</string>
+    <string name="cookies_other_site">Other site…</string>
+    <string name="cookies_other_site_title">Site address</string>
+    <string name="cookies_other_site_hint">https://example.com/login</string>
+    <string name="cookies_login_title">Log in to %1$s</string>
+    <string name="cookies_login_done">Done</string>
+    <string name="cookies_login_none">No cookies yet. Log in first, then tap Done.</string>
+    <string name="login_required_title">Login required</string>
+    <string name="login_required_body">This video needs a signed-in account. Add cookies for this site to continue.</string>
+    <string name="login_required_action">Add cookies</string>
+    <string name="action_remove">Remove</string>
+    <plurals name="cookies_count">
+        <item quantity="one">%d cookie</item>
+        <item quantity="other">%d cookies</item>
+    </plurals>
+    <plurals name="cookies_sites">
+        <item quantity="one">%d site</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+    <plurals name="cookies_imported">
+        <item quantity="one">Cookies imported for %d site</item>
+        <item quantity="other">Cookies imported for %d sites</item>
+    </plurals>
+
+    <!-- Phase 5: playlists, SponsorBlock, parallel streams -->
+    <string name="playlist_select_all">Select all</string>
+    <string name="playlist_quality_best">Best</string>
+    <string name="playlist_unavailable">Untitled</string>
+    <plurals name="playlist_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="playlist_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="playlist_download">
+        <item quantity="one">Download %d</item>
+        <item quantity="other">Download %d</item>
+    </plurals>
+    <plurals name="playlist_enqueued">
+        <item quantity="one">%d download added to the queue</item>
+        <item quantity="other">%d downloads added to the queue</item>
+    </plurals>
+    <string name="picker_sponsorblock">Skip sponsors</string>
+    <string name="picker_sponsorblock_note">Cuts sponsor and self-promotion segments (SponsorBlock)</string>
+    <string name="settings_parallel">Parallel video and audio</string>
+    <string name="settings_parallel_summary">Experimental: download both streams at once, then merge</string>
+</resources>

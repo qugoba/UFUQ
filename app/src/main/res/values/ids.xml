@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- How many vault screens currently ask the window for FLAG_SECURE (ui/components/SecureWindow.kt). -->
+    <item name="secure_window_holders" type="id" />
+</resources>

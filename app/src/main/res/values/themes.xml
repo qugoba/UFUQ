@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window-level theme only; the Compose Material 3 theme is built from design/DESIGN.md in Phase 3. -->
+    <style name="Theme.Ufuq" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ufuq_surface</item>
+    </style>
+
+    <!-- The share sheet's window: transparent, so the sharing app shows behind the sheet's scrim.
+         No window animation: the bottom sheet slides in by itself. -->
+    <style name="Theme.Ufuq.Share" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <color name="ufuq_brand">#E8743B</color>
+    <color name="ufuq_surface">#FFF8F5</color>
+</resources>

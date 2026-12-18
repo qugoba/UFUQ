@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From design/logo/ufuq-adaptive-foreground.svg.
+     SVG transform translate(256 256) scale(0.78) translate(-256 -290) ==
+     group pivot (256,290), scale 0.78, translateY -34. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="290"
+        android:scaleX="0.78"
+        android:scaleY="0.78"
+        android:translateY="-34">
+        <!-- Half sun -->
+        <path
+            android:fillColor="#FFD08A"
+            android:pathData="M146,336 A110,110 0 0,1 366,336 Z" />
+        <!-- Horizon -->
+        <path
+            android:pathData="M96,336 H416"
+            android:strokeColor="#3A1F12"
+            android:strokeWidth="20"
+            android:strokeLineCap="round" />
+        <!-- Bird / download chevron -->
+        <path
+            android:pathData="M140,150 Q200,180 256,246 Q312,180 372,150"
+            android:strokeColor="#3A1F12"
+            android:strokeWidth="32"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- Reflections -->
+        <path
+            android:pathData="M176,400 H336 M216,442 H296"
+            android:strokeColor="#FFD08A"
+            android:strokeWidth="16"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

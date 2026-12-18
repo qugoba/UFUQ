@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Legacy icon for API 24–25 (no adaptive icons): full logo from design/logo/ufuq-logo.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#E8743B"
+        android:pathData="M112,0 H400 A112,112 0 0,1 512,112 V400 A112,112 0 0,1 400,512 H112 A112,112 0 0,1 0,400 V112 A112,112 0 0,1 112,0 Z" />
+    <path
+        android:fillColor="#FFD08A"
+        android:pathData="M146,336 A110,110 0 0,1 366,336 Z" />
+    <path
+        android:pathData="M96,336 H416"
+        android:strokeColor="#3A1F12"
+        android:strokeWidth="20"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M140,150 Q200,180 256,246 Q312,180 372,150"
+        android:strokeColor="#3A1F12"
+        android:strokeWidth="32"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M176,400 H336 M216,442 H296"
+        android:strokeColor="#FFD08A"
+        android:strokeWidth="16"
+        android:strokeLineCap="round" />
+</vector>
